@@ -412,6 +412,21 @@
         }
         .alkoholfrei-badge { background: rgba(52, 199, 89, 0.18); color: var(--success); }
         .shaken-badge { background: rgba(0, 122, 255, 0.18); color: var(--accent); }
+        .price-badge { background: rgba(255, 149, 0, 0.2); color: var(--warning); }
+        .size-badge { background: var(--input-bg); color: var(--text-secondary); }
+        .learn-price-banner {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 11px 14px;
+            margin: 10px 0 14px 0;
+            background: rgba(255, 149, 0, 0.14);
+            border: 1px solid rgba(255, 149, 0, 0.35);
+            border-radius: 10px;
+            font-size: 1rem;
+            font-weight: 700;
+            color: var(--warning);
+        }
 
         .ingredient-list {
             list-style: none;
@@ -764,6 +779,8 @@
                             <div class="recipe-badges">
                                 <div v-if="drink.alkoholfrei" class="drink-badge alkoholfrei-badge">{{ t.alkoholfrei }}</div>
                                 <div v-if="drink.shaken" class="drink-badge shaken-badge"><i class="fas fa-martini-glass"></i> Shaken</div>
+                                <div v-if="drink.size" class="drink-badge size-badge">{{ drink.size }}</div>
+                                <div class="drink-badge price-badge"><i class="fas fa-tag"></i> {{ formatPrice(drink.price) }}</div>
                             </div>
                         </div>
                         <ul class="ingredient-list">
@@ -795,6 +812,7 @@
                     <div class="recipe-badges">
                         <div v-if="currentLearnCard.alkoholfrei" class="drink-badge alkoholfrei-badge">{{ t.alkoholfrei }}</div>
                         <div v-if="currentLearnCard.shaken" class="drink-badge shaken-badge"><i class="fas fa-martini-glass"></i> Shaken</div>
+                        <div v-if="currentLearnCard.size" class="drink-badge size-badge">{{ currentLearnCard.size }}</div>
                     </div>
                 </div>
 
@@ -812,6 +830,10 @@
                             <span>{{ ing }}</span>
                         </li>
                     </ul>
+                    <div class="learn-price-banner">
+                        <span><i class="fas fa-tag"></i> {{ t.priceLabel }}</span>
+                        <strong>{{ formatPrice(currentLearnCard.price) }}</strong>
+                    </div>
                     <button class="action-btn-primary" @click="skipMemorize">
                         <i class="fas fa-keyboard"></i> {{ t.startTypingNow }}
                     </button>
@@ -826,6 +848,9 @@
                             <div v-for="(ing, i) in currentLearnCard.ingredients" :key="i" style="padding: 3px 0; font-size: 0.9rem; font-weight: 600;">
                                 {{ i + 1 }}. {{ ing }}
                             </div>
+                            <div style="padding: 6px 0 2px 0; margin-top: 4px; border-top: 1px dashed rgba(128,128,128,0.25); font-size: 0.92rem; font-weight: 800; color: var(--warning);">
+                                {{ t.priceLabel }}: {{ formatPrice(currentLearnCard.price) }}
+                            </div>
                         </div>
                         <div v-if="!isPeeking" class="peek-hint-overlay">
                             <i class="fas fa-hand-pointer"></i> {{ t.holdToPeek }}
@@ -836,7 +861,11 @@
                         <div v-for="(ing, i) in currentLearnCard.ingredients" :key="i" class="learn-input-row">
                             <span class="ing-num">{{ i + 1 }}</span>
                             <!-- EINZELNES Eingabefeld (wieder rückgängig gemacht) -->
-                            <input type="text" class="learn-input" v-model="userAnswers[i]" :placeholder="t.ingredientPlaceholder" @keyup.enter="i === currentLearnCard.ingredients.length - 1 ? checkLearnAnswers() : null">
+                            <input type="text" class="learn-input" v-model="userAnswers[i]" :placeholder="t.ingredientPlaceholder" @keyup.enter="i === currentLearnCard.ingredients.length - 1 ? focusPriceInput() : null">
+                        </div>
+                        <div class="learn-input-row" style="margin-top: 10px; padding-top: 10px; border-top: 1px dashed rgba(128,128,128,0.25);">
+                            <span class="ing-num" style="background: var(--warning);"><i class="fas fa-euro-sign"></i></span>
+                            <input ref="priceInput" type="text" inputmode="decimal" class="learn-input" v-model="userPriceAnswer" :placeholder="t.pricePlaceholder" @keyup.enter="checkLearnAnswers">
                         </div>
                     </div>
 
@@ -861,11 +890,20 @@
                                     {{ i + 1 }}. {{ userAnswers[i] || '—' }}
                                 </span>
                             </div>
+                            <div style="padding: 8px 0 2px 0; font-size: 0.92rem; font-weight: 700; display: flex; align-items: center; gap: 6px;">
+                                <i class="fas" :class="priceResult ? 'fa-check' : 'fa-times'" :style="{ color: priceResult ? 'var(--success)' : 'var(--danger)' }"></i>
+                                <span :style="{ textDecoration: priceResult ? 'none' : 'line-through', opacity: userPriceAnswer ? 1 : 0.5 }">
+                                    {{ t.priceLabel }}: {{ userPriceAnswer || '—' }}
+                                </span>
+                            </div>
                         </div>
                         <div class="compare-box">
                             <h4>{{ t.solutionTitle }}</h4>
                             <div v-for="(ing, i) in currentLearnCard.ingredients" :key="'s'+i" style="padding: 6px 0; border-bottom: 1px solid rgba(128,128,128,0.15); font-size: 0.92rem; font-weight: 700;">
                                 {{ i + 1 }}. {{ ing }}
+                            </div>
+                            <div style="padding: 8px 0 2px 0; font-size: 0.92rem; font-weight: 800; color: var(--warning);">
+                                {{ t.priceLabel }}: {{ formatPrice(currentLearnCard.price) }}
                             </div>
                         </div>
                     </div>
@@ -1006,6 +1044,10 @@
         });
     }
 
+    const MENU_VERSION = '2026-karte-v3';
+    const DEFAULT_CATEGORIES = ['Alle', '0.2L', '0.25L', '0.33L', '0.5L', '0.75L', '1.0L', 'Säfte & Sirup', 'Boote & Flaschen', 'Mix-Alkohol'];
+    const DEFAULT_BK_CATEGORIES = ['Alle', 'Spirituosen', 'Liköre & Aperitifs', 'Schnäpse & Shots'];
+
     const translations = {
         de: {
             title: "Mia Hub", all: "Alle", other: "Sonstiges",
@@ -1014,9 +1056,9 @@
             searchDrink: "Getränk suchen...", alkoholfrei: "Alkoholfrei",
             swipeHint: "Horizontal wischen",
             cardStat: "Statistik", resetStats: "Reset",
-            memorizePrompt: "Zutaten einprägen!", startTypingNow: "Sofort eintragen",
+            memorizePrompt: "Zutaten & Preis einprägen!", startTypingNow: "Sofort eintragen",
             holdToPeek: "Gedrückt halten zum Spicken",
-            ingredientPlaceholder: "Zutat (z. B. 4cl Vodka)", checkAnswers: "Überprüfen",
+            ingredientPlaceholder: "Zutat (z. B. 4cl Vodka)", priceLabel: "Preis", pricePlaceholder: "Preis (z. B. 8,00 €)", checkAnswers: "Überprüfen",
             perfectResult: "Perfekt! Alles richtig!", almostResult: "Nicht ganz richtig – schau nochmal:",
             yourInput: "Deine Eingabe", solutionTitle: "Lösung",
             markAsCorrect: "War richtig (Tippfehler)", nextCard: "Nächste Karte",
@@ -1035,9 +1077,9 @@
             searchDrink: "Search drink...", alkoholfrei: "Non-Alcoholic",
             swipeHint: "Swipe horizontally",
             cardStat: "Stats", resetStats: "Reset",
-            memorizePrompt: "Memorize ingredients!", startTypingNow: "Type now",
+            memorizePrompt: "Memorize ingredients & price!", startTypingNow: "Type now",
             holdToPeek: "Hold card to peek",
-            ingredientPlaceholder: "Ingredient (e.g. 4cl Vodka)", checkAnswers: "Check Answers",
+            ingredientPlaceholder: "Ingredient (e.g. 4cl Vodka)", priceLabel: "Price", pricePlaceholder: "Price (e.g. 8.00 €)", checkAnswers: "Check Answers",
             perfectResult: "Perfect! All correct!", almostResult: "Not quite right – compare below:",
             yourInput: "Your Input", solutionTitle: "Solution",
             markAsCorrect: "Count as correct", nextCard: "Next Card",
@@ -1056,9 +1098,9 @@
             searchDrink: "ابحث عن مشروب...", alkoholfrei: "بدون كحول",
             swipeHint: "اسحب أفقياً",
             cardStat: "إحصائيات", resetStats: "إعادة ضبط",
-            memorizePrompt: "احفظ المكونات!", startTypingNow: "ابدأ الكتابة الآن",
+            memorizePrompt: "احفظ المكونات والسعر!", startTypingNow: "ابدأ الكتابة الآن",
             holdToPeek: "اضغط مطولاً لإظهار الحل",
-            ingredientPlaceholder: "المكون (مثال 4cl Vodka)", checkAnswers: "تحقق",
+            ingredientPlaceholder: "المكون (مثال 4cl Vodka)", priceLabel: "السعر", pricePlaceholder: "السعر (مثال 8.00 €)", checkAnswers: "تحقق",
             perfectResult: "ممتاز! كل شيء صحيح!", almostResult: "ليس صحيحاً تماماً - قارن الحل:",
             yourInput: "إجابتك", solutionTitle: "الحل الصحيح",
             markAsCorrect: "اعتبرها صحيحة", nextCard: "البطاقة التالية",
@@ -1073,65 +1115,106 @@
     };
 
     // =========================================================
-    // VOREINGESTELLTE GETRÄNKE FÜR ASSISTENTEN:
+    // VOREINGESTELLTE GETRÄNKE FÜR ASSISTENTEN (MIA KARTE):
     // =========================================================
     function getDefaultItems() {
         const standardDrinks = [
-            { name: 'Warsteiner Pilsner', category: '0.33L' },
-            { name: 'Corona Extra', category: '0.33L' },
-            { name: 'Desperados Original', category: '0.33L' },
-            { name: 'Desperados Lime', category: '0.33L' },
-            { name: 'Beck\'s', category: '0.33L' },
-            { name: 'Beck\'s Ice', category: '0.33L' },
-            { name: 'Heineken 0.0', category: '0.33L' },
-            { name: 'Winzz Wein', category: '0.33L' },
-            { name: 'RB Organics Cola', category: '0.33L' },
-            { name: 'RB Organics Fizzy Peach', category: '0.33L' },
-            
-            { name: 'Franziskaner Weißbier', category: '0.5L' },
-            { name: 'Franziskaner Leicht', category: '0.5L' },
-            { name: 'Chiemseer Hell', category: '0.5L' },
-            { name: 'Storm Water', category: '0.5L' },
+            // 0.2L Alkoholfrei
+            { name: 'Coca-Cola', category: '0.2L' },
+            { name: 'Coca-Cola Zero', category: '0.2L' },
+            { name: 'Fanta', category: '0.2L' },
+            { name: 'Mezzo Mix', category: '0.2L' },
+            { name: 'Sprite', category: '0.2L' },
 
-            { name: 'Red Bull', category: '0.25L' },
-            { name: 'Red Bull Sugarfree', category: '0.25L' },
-            { name: 'Red Bull Blue', category: '0.25L' },
-            { name: 'Red Bull White', category: '0.25L' },
-            { name: 'Red Bull Pink', category: '0.25L' },
-            { name: 'Red Bull Lila', category: '0.25L' },
-            { name: 'Red Bull Fuji Apple', category: '0.25L' },
-            
-            { name: 'Adelholzener Blau', category: '0.25L' },
-            { name: 'Adelholzener Silber', category: '0.25L' },
-            { name: 'Schweppes Tonic', category: '0.25L' },
+            // 0.25L Wasser, Schweppes & Red Bull
+            { name: 'Adelholzener Spritzig', category: '0.25L' },
+            { name: 'Adelholzener Still', category: '0.25L' },
             { name: 'Schweppes Bitter Lemon', category: '0.25L' },
             { name: 'Schweppes Ginger Ale', category: '0.25L' },
+            { name: 'Schweppes Wild Berry', category: '0.25L' },
             { name: 'Schweppes Ginger Beer', category: '0.25L' },
-            { name: 'Schweppes Wildberry', category: '0.25L' },
+            { name: 'Schweppes Tonic Water', category: '0.25L' },
+            { name: 'Red Bull Energy Drink', category: '0.25L' },
+            { name: 'Red Bull Zero', category: '0.25L' },
+            { name: 'Red Bull Edition', category: '0.25L' },
 
-            { name: 'Coca-Cola', category: '0.2L' },
-            { name: 'Coca-Cola Light', category: '0.2L' },
-            { name: 'Fanta', category: '0.2L' },
-            { name: 'Sprite', category: '0.2L' },
-            { name: 'Mezzo Mix', category: '0.2L' },
+            // 0.33L Bier & Weinschorle
+            { name: 'Beck\'s', category: '0.33L' },
+            { name: 'Beck\'s Ice', category: '0.33L' },
+            { name: 'Heineken 0.0% Alkoholfrei', category: '0.33L' },
+            { name: 'Desperados', category: '0.33L' },
+            { name: 'Desperados Lime', category: '0.33L' },
+            { name: 'Corona', category: '0.33L' },
+            { name: 'Winzz Weinschorle', category: '0.33L' },
 
+            // 0.5L Bier
+            { name: 'Chiemseer Hell', category: '0.5L' },
+            { name: 'Chiemseer Alkoholfrei', category: '0.5L' },
+            { name: 'Franziskaner Weißbier', category: '0.5L' },
+            { name: 'Franziskaner Alkoholfrei', category: '0.5L' },
+
+            // 0.75L Prosecco & Champagner
+            { name: 'Prosecco Scavi & Ray', category: '0.75L' },
+            { name: 'Champagner Moët et Chandon', category: '0.75L' },
+            { name: 'Champagner Moët et Chandon ICE Imperial', category: '0.75L' },
+
+            // 1.0L Beigetränke / Großflaschen zum Mischen
             { name: 'Coca-Cola Groß', category: '1.0L' },
+            { name: 'Coca-Cola Zero Groß', category: '1.0L' },
             { name: 'Fanta Groß', category: '1.0L' },
+            { name: 'Mezzo Mix Groß', category: '1.0L' },
             { name: 'Sprite Groß', category: '1.0L' },
-            { name: 'Wolfra Maracuja', category: '1.0L' },
-            { name: 'Wolfra Orange', category: '1.0L' },
-            { name: 'Wolfra Kirsche', category: '1.0L' },
-            { name: 'Wolfra Apfel', category: '1.0L' },
-            { name: 'Wolfra Zitrone', category: '1.0L' },
-            { name: 'Granini Lime Juice', category: '1.0L' },
             { name: 'Schweppes Bitter Lemon Groß', category: '1.0L' },
-            { name: 'Schweppes Wildberry Groß', category: '1.0L' },
-            { name: 'Schweppes Tonic Groß', category: '1.0L' },
-            
-            { name: 'Wasser Groß', category: '0.75L' },
-            { name: 'Inflagrante', category: '0.75L' },
-            { name: 'Scavi & Ray', category: '0.75L' },
-            { name: 'Moët & Chandon', category: '0.75L' }
+            { name: 'Schweppes Wild Berry Groß', category: '1.0L' },
+            { name: 'Schweppes Tonic Water Groß', category: '1.0L' },
+
+            // Säfte & Sirup
+            { name: 'Orangensaft', category: 'Säfte & Sirup' },
+            { name: 'Maracujasaft', category: 'Säfte & Sirup' },
+            { name: 'Kirschsaft', category: 'Säfte & Sirup' },
+            { name: 'Apfelsaft', category: 'Säfte & Sirup' },
+            { name: 'Zitronensaft', category: 'Säfte & Sirup' },
+            { name: 'Lime Juice', category: 'Säfte & Sirup' },
+            { name: 'Grenadine', category: 'Säfte & Sirup' },
+            { name: 'Vanillesirup', category: 'Säfte & Sirup' },
+
+            // Boote & Flaschen
+            { name: 'Absolut Vodka 0,5L', category: 'Boote & Flaschen' },
+            { name: 'Absolut Vodka 1L', category: 'Boote & Flaschen' },
+            { name: 'Bombay Sapphire Gin 1L', category: 'Boote & Flaschen' },
+            { name: 'Jack Daniel\'s Whiskey 1L', category: 'Boote & Flaschen' },
+            { name: 'Havana Club Rum 1L', category: 'Boote & Flaschen' },
+            { name: 'Belvedere Vodka 0,7L', category: 'Boote & Flaschen' },
+            { name: 'Belvedere Vodka Magnum 1,75L', category: 'Boote & Flaschen' },
+            { name: 'Belvedere Vodka Doppelmagnum 3L', category: 'Boote & Flaschen' },
+            { name: 'Belvedere Vodka Methusalem 6L', category: 'Boote & Flaschen' },
+
+            // Alkoholische Sachen zum Mischen
+            { name: 'Aperol', category: 'Mix-Alkohol' },
+            { name: 'Sarti', category: 'Mix-Alkohol' },
+            { name: 'Limoncello', category: 'Mix-Alkohol' },
+            { name: 'Lillet Blanc', category: 'Mix-Alkohol' },
+            { name: 'Martini', category: 'Mix-Alkohol' },
+            { name: 'Vodka', category: 'Mix-Alkohol' },
+            { name: 'Havana Club Rum', category: 'Mix-Alkohol' },
+            { name: 'Bacardi', category: 'Mix-Alkohol' },
+            { name: 'Bacardi Razz', category: 'Mix-Alkohol' },
+            { name: 'Cachaça', category: 'Mix-Alkohol' },
+            { name: 'Rum 73%', category: 'Mix-Alkohol' },
+            { name: 'Bombay Sapphire Gin', category: 'Mix-Alkohol' },
+            { name: 'Sierra Tequila Weiß', category: 'Mix-Alkohol' },
+            { name: 'Jack Daniel\'s Whiskey', category: 'Mix-Alkohol' },
+            { name: 'Asbach Uralt', category: 'Mix-Alkohol' },
+            { name: 'Jägermeister', category: 'Mix-Alkohol' },
+            { name: 'Malibu', category: 'Mix-Alkohol' },
+            { name: 'Passoa', category: 'Mix-Alkohol' },
+            { name: 'Peach Tree', category: 'Mix-Alkohol' },
+            { name: 'Apricot Brandy', category: 'Mix-Alkohol' },
+            { name: 'Kirschlikör', category: 'Mix-Alkohol' },
+            { name: 'Vanillelikör', category: 'Mix-Alkohol' },
+            { name: 'Kahlúa', category: 'Mix-Alkohol' },
+            { name: 'Baileys', category: 'Mix-Alkohol' },
+            { name: 'Polar Erdbeerlimes', category: 'Mix-Alkohol' }
         ];
 
         return standardDrinks.map(drink => ({
@@ -1144,33 +1227,48 @@
     }
 
     // =========================================================
-    // VOREINGESTELLTE ALKOHOL-FLASCHEN FÜR BARKEEPER:
+    // VOREINGESTELLTE HOCHPROZENTIGE FLASCHEN FÜR BARKEEPER:
     // =========================================================
     function getDefaultBarkeeperItems() {
         const barkeeperSpirits = [
-            { name: 'Mia Vodka', category: 'Spirituosen' },
-            { name: 'Bacardi weiß', category: 'Spirituosen' },
-            { name: 'Havanna', category: 'Spirituosen' },
-            { name: 'Pitu', category: 'Spirituosen' },
-            { name: 'Harpoon', category: 'Spirituosen' },
-            { name: 'Gin', category: 'Spirituosen' },
-            { name: 'Bombay', category: 'Spirituosen' },
-            { name: 'Tequila weiß', category: 'Spirituosen' },
-            { name: 'Tequila braun', category: 'Spirituosen' },
-            { name: 'Asbach', category: 'Spirituosen' },
+            // Spirituosen
+            { name: 'Vodka', category: 'Spirituosen' },
+            { name: 'Absolut Vodka', category: 'Spirituosen' },
+            { name: 'Belvedere Vodka', category: 'Spirituosen' },
+            { name: 'Havana Club Rum', category: 'Spirituosen' },
+            { name: 'Bacardi', category: 'Spirituosen' },
+            { name: 'Bacardi Razz', category: 'Spirituosen' },
+            { name: 'Cachaça', category: 'Spirituosen' },
+            { name: 'Rum 73%', category: 'Spirituosen' },
+            { name: 'Bombay Sapphire Gin', category: 'Spirituosen' },
+            { name: 'Sierra Tequila Weiß', category: 'Spirituosen' },
+            { name: 'Sierra Tequila Braun', category: 'Spirituosen' },
+            { name: 'Jack Daniel\'s Whiskey', category: 'Spirituosen' },
+            { name: 'Asbach Uralt', category: 'Spirituosen' },
 
-            { name: 'Aperol', category: 'Liköre & Limes' },
-            { name: 'Malibu', category: 'Liköre & Limes' },
-            { name: 'Apricot Brandy', category: 'Liköre & Limes' },
-            { name: 'Peach Tree', category: 'Liköre & Limes' },
-            { name: 'Kirschlikör', category: 'Liköre & Limes' },
-            { name: 'Erdbeerlimes', category: 'Liköre & Limes' },
-            { name: 'Kahlúa', category: 'Liköre & Limes' },
-            { name: 'Baileys', category: 'Liköre & Limes' },
+            // Liköre & Aperitifs
+            { name: 'Aperol', category: 'Liköre & Aperitifs' },
+            { name: 'Sarti', category: 'Liköre & Aperitifs' },
+            { name: 'Limoncello', category: 'Liköre & Aperitifs' },
+            { name: 'Lillet Blanc', category: 'Liköre & Aperitifs' },
+            { name: 'Martini', category: 'Liköre & Aperitifs' },
+            { name: 'Malibu', category: 'Liköre & Aperitifs' },
+            { name: 'Passoa', category: 'Liköre & Aperitifs' },
+            { name: 'Peach Tree', category: 'Liköre & Aperitifs' },
+            { name: 'Apricot Brandy', category: 'Liköre & Aperitifs' },
+            { name: 'Kirschlikör', category: 'Liköre & Aperitifs' },
+            { name: 'Vanillelikör', category: 'Liköre & Aperitifs' },
+            { name: 'Kahlúa', category: 'Liköre & Aperitifs' },
+            { name: 'Baileys', category: 'Liköre & Aperitifs' },
 
-            { name: 'Prosecco', category: 'Sirup & Extras' },
-            { name: 'Vanillesirup', category: 'Sirup & Extras' },
-            { name: 'Grenadine', category: 'Sirup & Extras' }
+            // Schnäpse & Shots
+            { name: 'Jägermeister', category: 'Schnäpse & Shots' },
+            { name: 'Sambuca Molinari', category: 'Schnäpse & Shots' },
+            { name: 'Pfeffi', category: 'Schnäpse & Shots' },
+            { name: 'Polar Erdbeerlimes', category: 'Schnäpse & Shots' },
+            { name: 'Eckes Edelkirsch', category: 'Schnäpse & Shots' },
+            { name: 'Ficken', category: 'Schnäpse & Shots' },
+            { name: 'MIA Nightshot', category: 'Schnäpse & Shots' }
         ];
 
         return barkeeperSpirits.map(drink => ({
@@ -1183,32 +1281,53 @@
     }
 
     // =========================================================
-    // ALLE 23 COCKTAIL-KARTEN & VARIATIONEN (MIA NIGHT CLUB):
+    // ALLE 35 REZEPT-KARTEN LAUT MIA NIGHTCLUB KARTE + PREISE:
     // =========================================================
     const COCKTAIL_CARDS = [
-        { id: 'c1', name: 'Prosecco Aperol', alkoholfrei: false, shaken: false, color: '#f5b041', ingredients: ['Orangenscheibe', '4cl Aperol', 'Prosecco', 'Wasser g.T.'] },
-        { id: 'c2', name: 'Aperol Sprizz', alkoholfrei: false, shaken: false, color: '#f5b041', ingredients: ['Orangenscheibe', '4cl Aperol', 'Prosecco', 'Wasser g.T.'] },
-        { id: 'c3', name: 'Apfelstrudel groß', alkoholfrei: false, shaken: false, color: '#eb984e', ingredients: ['4cl Malibu', 'Zimt', 'Apfelsaft'] },
-        { id: 'c4', name: 'Apfelstrudel klein', alkoholfrei: false, shaken: false, color: '#eb984e', ingredients: ['2cl Malibu', 'Zimt', 'Apfelsaft'] },
-        { id: 'c5', name: 'Caipirinha', alkoholfrei: false, shaken: false, color: '#ec7063', ingredients: ['6 Limetten', '2 Löffel Zucker', '2cl Lime Juice', 'Stößeln – Eis', '5cl Pitu', 'Umrühren – Eis'] },
-        { id: 'c6', name: 'Cubra Libre', alkoholfrei: false, shaken: false, color: '#cd6155', ingredients: ['2 Limetten', '4cl Havanna', 'Cola'] },
-        { id: 'c7', name: 'Gin Tonic', alkoholfrei: false, shaken: false, color: '#a569bd', ingredients: ['4cl Bombay', 'Tonic Water', 'Limette'] },
-        { id: 'c8', name: 'Long Island Iced Tea', alkoholfrei: false, shaken: false, color: '#5c6bc0', ingredients: ['2cl Vodka', '2cl weißer Tequila', '2cl Bacardi weiß', '2cl Gin', '1cl Zitronensaft', '1cl Orangensaft', 'Cola', '2 Limetten'] },
-        { id: 'c9', name: 'Solero', alkoholfrei: false, shaken: true, color: '#4fc3f7', ingredients: ['4cl Vodka', '2cl Vanillesirup', '1cl Zitrone', 'Orange & Maracuja shaken'] },
-        { id: 'c10', name: 'Touch Down', alkoholfrei: false, shaken: true, color: '#4db6ac', ingredients: ['4cl Vodka', '2cl Apricot Brandy', '1cl Grenadine', '1cl Zitrone', 'Orange & Maracuja shaken'] },
-        { id: 'c11', name: 'Sex on the Beach', alkoholfrei: false, shaken: true, color: '#4db6ac', ingredients: ['4cl Vodka', '2cl Peach Tree', '1cl Grenadine', '1cl Zitrone', 'Orange & Maracuja shaken'] },
-        { id: 'c12', name: 'Tequila Sunrise', alkoholfrei: false, shaken: false, color: '#66bb6a', ingredients: ['4cl weißer Tequila', 'Orangensaft', 'Grenadine (Glasrand)'] },
-        { id: 'c13', name: 'Zombie', alkoholfrei: false, shaken: true, color: '#9ccc65', ingredients: ['4cl weißer Bacardi', '2cl Kirschlikör', '1cl Grenadine', '1cl Zitrone', 'Orangensaft', 'shaken', '1–2cl Harpoon'] },
-        { id: 'c14', name: 'Moscow Mule', alkoholfrei: false, shaken: false, color: '#fbc02d', ingredients: ['4cl Vodka', '1cl Zitrone', 'Ginger Beer'] },
-        { id: 'c15', name: 'Munich Mule', alkoholfrei: false, shaken: false, color: '#fbc02d', ingredients: ['4cl Bombay', '1cl Zitrone', 'Ginger Beer'] },
-        { id: 'c16', name: 'Fruit Punch', alkoholfrei: true, shaken: true, color: '#ffa726', ingredients: ['2cl Zitrone', '2cl Grenadine', 'Orange & Maracuja', 'Shaken', 'Kirschsaft drüber'] },
-        { id: 'c17', name: 'Virgin Caipirinha', alkoholfrei: true, shaken: false, color: '#ffa726', ingredients: ['6 Limetten', '2 Löffel Zucker', '2cl Lime Juice', 'Stößeln – Eis', 'Ginger Ale', 'umrühren'] },
-        { id: 'c18', name: 'Fluschfinger groß', alkoholfrei: false, shaken: false, color: '#ff8a65', ingredients: ['4cl Erdbeerlimes', 'Fanta'] },
-        { id: 'c19', name: 'Fluschfinger klein', alkoholfrei: false, shaken: false, color: '#ff8a65', ingredients: ['2cl Erdbeerlimes', 'Fanta'] },
-        { id: 'c20', name: 'Rüscherl groß', alkoholfrei: false, shaken: false, color: '#e57373', ingredients: ['4cl Asbach', 'Cola'] },
-        { id: 'c21', name: 'Rüscherl klein', alkoholfrei: false, shaken: false, color: '#e57373', ingredients: ['2cl Asbach', 'Cola'] },
-        { id: 'c22', name: 'Vodka Limes', alkoholfrei: false, shaken: false, color: '#ba68c8', ingredients: ['2cl Vodka', '2cl Lime Juice'] },
-        { id: 'c23', name: 'B52', alkoholfrei: false, shaken: false, color: '#9575cd', ingredients: ['Kalua', 'Bailey\'s', 'Harpoon'] }
+        // Cocktails Alkoholfrei (6,00 €)
+        { id: 'c1', name: 'Fruit Punch', alkoholfrei: true, shaken: true, price: 6, color: '#ffa726', ingredients: ['2cl Zitronensaft', '2cl Grenadine', 'Orangen- & Maracujasaft'] },
+        { id: 'c2', name: 'Virgin Caipirinha', alkoholfrei: true, shaken: false, price: 6, color: '#66bb6a', ingredients: ['6 Limetten', '2 Löffel brauner Zucker', 'Stößeln – Eis', 'Ginger Ale', 'umrühren'] },
+        { id: 'c3', name: 'Cherry Kiss', alkoholfrei: true, shaken: false, price: 6, color: '#ef5350', ingredients: ['Kirschsaft', '2cl Grenadine', '2cl Zitronensaft', 'Sprite'] },
+
+        // Cocktails (8,00 €)
+        { id: 'c4', name: 'Caipirinha', alkoholfrei: false, shaken: false, price: 8, color: '#ec7063', ingredients: ['6 Limetten', '2 Löffel brauner Zucker', '2cl Lime Juice', 'Stößeln – Eis', '5cl Cachaça', 'Umrühren – Eis'] },
+        { id: 'c5', name: 'Cuba Libre', alkoholfrei: false, shaken: false, price: 8, color: '#cd6155', ingredients: ['2 Limetten', '4cl Rum', 'Cola'] },
+        { id: 'c6', name: 'Long Island Ice Tea', alkoholfrei: false, shaken: false, price: 8, color: '#5c6bc0', ingredients: ['2cl Vodka', '2cl Tequila', '2cl Rum', '2cl Gin', '1cl Zitronensaft', '1cl Orangensaft', 'Cola', '2 Limetten'] },
+        { id: 'c7', name: 'Moscow Mule', alkoholfrei: false, shaken: false, price: 8, color: '#fbc02d', ingredients: ['4cl Vodka', 'Limette', 'Schweppes Ginger Beer'] },
+        { id: 'c8', name: 'Munich Mule', alkoholfrei: false, shaken: false, price: 8, color: '#fbc02d', ingredients: ['4cl Bombay Sapphire Gin', 'Limette', 'Schweppes Ginger Beer'] },
+        { id: 'c9', name: 'Pornstar Martini', alkoholfrei: false, shaken: true, price: 8, color: '#ffca28', ingredients: ['4cl Vodka', '2cl Passoa', '2cl Vanillesirup', 'Maracujasaft'] },
+        { id: 'c10', name: 'Sex On The Beach', alkoholfrei: false, shaken: true, price: 8, color: '#4db6ac', ingredients: ['4cl Vodka', '2cl Peach Tree', '1cl Grenadine', '1cl Zitronensaft', 'Orangen- & Maracujasaft'] },
+        { id: 'c11', name: 'Skinny Bitch', alkoholfrei: false, shaken: false, price: 8, color: '#26c6da', ingredients: ['4cl Vodka', 'Wasser', 'Limette'] },
+        { id: 'c12', name: 'Solero', alkoholfrei: false, shaken: true, price: 8, color: '#4fc3f7', ingredients: ['4cl Vodka', '2cl Vanillelikör', '1cl Zitronensaft', 'Orangen- & Maracujasaft'] },
+        { id: 'c13', name: 'Tequila Sunrise', alkoholfrei: false, shaken: false, price: 8, color: '#66bb6a', ingredients: ['4cl Tequila', 'Orangensaft', 'Grenadine (Glasrand)'] },
+        { id: 'c14', name: 'Touch Down', alkoholfrei: false, shaken: true, price: 8, color: '#4db6ac', ingredients: ['4cl Vodka', '2cl Apricot Brandy', '1cl Grenadine', '1cl Zitronensaft', 'Orangen- & Maracujasaft'] },
+        { id: 'c15', name: 'Zombie', alkoholfrei: false, shaken: true, price: 8, color: '#9ccc65', ingredients: ['4cl Rum', '2cl Kirschlikör', '1cl Grenadine', '1cl Zitronensaft', 'Orangensaft'] },
+
+        // Champagner & Co. – Spritz (0,3 l – 8,00 €)
+        { id: 'c16', name: 'Aperol Spritz', alkoholfrei: false, shaken: false, size: '0,3 l', price: 8, color: '#f5b041', ingredients: ['Orangenscheibe', '4cl Aperol', 'Prosecco', 'Wasser'] },
+        { id: 'c17', name: 'Sarti Spritz', alkoholfrei: false, shaken: false, size: '0,3 l', price: 8, color: '#ec407a', ingredients: ['4cl Sarti', 'Prosecco', 'Wasser'] },
+        { id: 'c18', name: 'Limoncello Spritz', alkoholfrei: false, shaken: false, size: '0,3 l', price: 8, color: '#fdd835', ingredients: ['4cl Limoncello', 'Prosecco', 'Wasser'] },
+
+        // Longdrinks (0,3 l – 8,00 €)
+        { id: 'c19', name: 'Vodka Lemon', alkoholfrei: false, shaken: false, size: '0,3 l', price: 8, color: '#ffee58', ingredients: ['4cl Vodka', 'Schweppes Bitter Lemon'] },
+        { id: 'c20', name: 'Bacardi Cola', alkoholfrei: false, shaken: false, size: '0,3 l', price: 8, color: '#8d6e63', ingredients: ['4cl Bacardi', 'Cola'] },
+        { id: 'c21', name: 'Bacardi Razz Sprite', alkoholfrei: false, shaken: false, size: '0,3 l', price: 8, color: '#ec407a', ingredients: ['4cl Bacardi Razz', 'Sprite'] },
+        { id: 'c22', name: 'Gin Tonic', alkoholfrei: false, shaken: false, size: '0,3 l', price: 8, color: '#a569bd', ingredients: ['4cl Bombay Sapphire Gin', 'Schweppes Tonic Water'] },
+        { id: 'c23', name: 'Jack Cola', alkoholfrei: false, shaken: false, size: '0,3 l', price: 8, color: '#795548', ingredients: ['4cl Jack Daniel\'s Whiskey', 'Cola'] },
+        { id: 'c24', name: 'Lillet Wild Berry', alkoholfrei: false, shaken: false, size: '0,3 l', price: 8, color: '#ab47bc', ingredients: ['4cl Lillet Blanc', 'Schweppes Wild Berry'] },
+        { id: 'c25', name: 'Malibu Kirsch', alkoholfrei: false, shaken: false, size: '0,3 l', price: 8, color: '#e53935', ingredients: ['4cl Malibu', 'Kirschsaft'] },
+        { id: 'c26', name: 'Martini Sprite', alkoholfrei: false, shaken: false, size: '0,3 l', price: 8, color: '#26a69a', ingredients: ['4cl Martini', 'Sprite'] },
+        { id: 'c27', name: 'Red Bull Vodka', alkoholfrei: false, shaken: false, size: '0,3 l', price: 8, color: '#42a5f5', ingredients: ['4cl Vodka', 'Red Bull'] },
+        { id: 'c28', name: 'Jägermeister Red Bull', alkoholfrei: false, shaken: false, size: '0,3 l', price: 8, color: '#2e7d32', ingredients: ['4cl Jägermeister', 'Red Bull'] },
+
+        // Mix-Schnaps & Varianten (groß 0,3 l = 8,00 € / klein 5 cl = 3,50 € / 2 cl = 4,00 €)
+        { id: 'c29', name: 'Apfelstrudel groß', alkoholfrei: false, shaken: false, size: '0,3 l', price: 8, color: '#eb984e', ingredients: ['4cl Malibu', 'Apfelsaft', 'Zimt'] },
+        { id: 'c30', name: 'Apfelstrudel klein', alkoholfrei: false, shaken: false, size: '5 cl', price: 3.5, color: '#eb984e', ingredients: ['2cl Malibu', 'Apfelsaft', 'Zimt'] },
+        { id: 'c31', name: 'Flutsch-Finger groß', alkoholfrei: false, shaken: false, size: '0,3 l', price: 8, color: '#ff8a65', ingredients: ['4cl Erdbeerlimes', 'Fanta'] },
+        { id: 'c32', name: 'Flutsch-Finger klein', alkoholfrei: false, shaken: false, size: '5 cl', price: 3.5, color: '#ff8a65', ingredients: ['2cl Erdbeerlimes', 'Fanta'] },
+        { id: 'c33', name: 'Rüscherl groß', alkoholfrei: false, shaken: false, size: '0,3 l', price: 8, color: '#e57373', ingredients: ['4cl Asbach Uralt', 'Cola'] },
+        { id: 'c34', name: 'Rüscherl klein', alkoholfrei: false, shaken: false, size: '5 cl', price: 3.5, color: '#e57373', ingredients: ['2cl Asbach Uralt', 'Cola'] },
+        { id: 'c35', name: 'B52', alkoholfrei: false, shaken: false, size: '2 cl', price: 4, color: '#9575cd', ingredients: ['Kahlúa', 'Baileys', 'Rum 73%'] }
     ];
 
     const { createApp, nextTick } = Vue;
@@ -1226,14 +1345,14 @@
                 
                 // Assistenten-Daten
                 currentCategory: 'Alle',
-                categories: ['Alle', '0.2L', '0.25L', '0.33L', '0.5L', '0.75L', '1.0L'],
+                categories: [...DEFAULT_CATEGORIES],
                 newItemName: '', newItemCat: '0.33L', newBarName: '', newCatName: '',
                 activeBarIndex: 0,
                 bars: [{ id: 'b1', name: 'Bar 1', items: [] }, { id: 'b2', name: 'Bar 2', items: [] }],
                 
                 // Barkeeper-Flaschen-Daten
                 currentBkCategory: 'Alle',
-                bkCategories: ['Alle', 'Spirituosen', 'Liköre & Limes', 'Sirup & Extras'],
+                bkCategories: [...DEFAULT_BK_CATEGORIES],
                 newBkItemCat: 'Spirituosen',
                 activeBkBarIndex: 0,
                 bkBars: [{ id: 'bkb1', name: 'Haupttheke', items: [] }, { id: 'bkb2', name: 'Bar 2', items: [] }],
@@ -1249,7 +1368,9 @@
                 memorizeTimer: null,
                 isPeeking: false,
                 userAnswers: [], // Reset to single string array
+                userPriceAnswer: '',
                 answerResults: [],
+                priceResult: false,
                 lastRoundAllCorrect: false,
 
                 sortableInstances: []
@@ -1305,11 +1426,13 @@
                 if (!q) return this.cocktails;
                 return this.cocktails.filter(c =>
                     c.name.toLowerCase().includes(q) ||
+                    this.formatPrice(c.price).toLowerCase().includes(q) ||
                     c.ingredients.some(ing => ing.toLowerCase().includes(q))
                 );
             }
         },
         watch: {
+            recipeSearch() { this.activeRecipeIdx = 0; },
             sortMode() { this.initSortables(); },
             currentCategory() { setTimeout(this.initSortables, 100); },
             currentBkCategory() { setTimeout(this.initSortables, 100); },
@@ -1372,6 +1495,25 @@
             },
 
             // --- INTERAKTIVER LERNMODUS ---
+            formatPrice(price) {
+                if (typeof price !== 'number') return '';
+                return price.toFixed(2).replace('.', ',') + ' €';
+            },
+            isPriceCorrect(input, expectedPrice) {
+                const cleaned = (input || '')
+                    .toLowerCase()
+                    .replace(/€|eur|euro/g, '')
+                    .replace(/\s+/g, '')
+                    .trim();
+                if (!/^\d+([.,]\d{1,2})?$/.test(cleaned)) return false;
+                const parsed = parseFloat(cleaned.replace(',', '.'));
+                return Math.abs(parsed - expectedPrice) < 0.001;
+            },
+            focusPriceInput() {
+                if (this.$refs.priceInput) {
+                    this.$refs.priceInput.focus();
+                }
+            },
             getCardStat(id) {
                 if (!this.learnStats[id]) {
                     this.learnStats[id] = { correct: 0, wrong: 0 };
@@ -1406,7 +1548,9 @@
                 if (this.memorizeTimer) clearInterval(this.memorizeTimer);
                 this.currentLearnCard = this.pickWeightedCard();
                 this.userAnswers = this.currentLearnCard.ingredients.map(() => '');
+                this.userPriceAnswer = '';
                 this.answerResults = [];
+                this.priceResult = false;
                 this.isPeeking = false;
                 this.learnPhase = 'memorize';
                 this.memorizeTimeLeft = 10000;
@@ -1431,6 +1575,8 @@
                 return (str || '')
                     .toLowerCase()
                     .replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss')
+                    .replace(/ç/g, 'c')
+                    .replace(/&/g, 'und')
                     .replace(/barcadi/g, 'bacardi')
                     .replace(/kahlua|kalua|kahlúa/g, 'kalua')
                     .replace(/baileys|bailey's/g, 'baileys')
@@ -1447,7 +1593,8 @@
                     if (!uNorm) return false;
                     return uNorm === eNorm;
                 });
-                this.lastRoundAllCorrect = this.answerResults.every(Boolean);
+                this.priceResult = this.isPriceCorrect(this.userPriceAnswer, this.currentLearnCard.price);
+                this.lastRoundAllCorrect = this.answerResults.every(Boolean) && this.priceResult;
                 const st = this.getCardStat(this.currentLearnCard.id);
                 if (this.lastRoundAllCorrect) {
                     st.correct++;
@@ -1463,6 +1610,7 @@
                 st.correct++;
                 this.lastRoundAllCorrect = true;
                 this.answerResults = this.currentLearnCard.ingredients.map(() => true);
+                this.priceResult = true;
                 this.saveData();
             },
             resetLearnStats() {
@@ -1614,6 +1762,7 @@
             },
             saveData() {
                 localStorage.setItem('miaStockData_LIVE', JSON.stringify({
+                    menuVersion: MENU_VERSION,
                     bars: this.bars,
                     categories: this.categories,
                     theme: this.isDark,
@@ -1629,56 +1778,62 @@
                 }));
             },
             
+            buildBarsFromDefaults(savedBars, fallbackBars, itemsFn) {
+                if (Array.isArray(savedBars) && savedBars.length > 0) {
+                    return savedBars.map(bar => ({ id: bar.id, name: bar.name, items: itemsFn() }));
+                }
+                fallbackBars[0].name = this.t.mainBar;
+                return fallbackBars.map(bar => ({ ...bar, items: itemsFn() }));
+            },
+
             loadData() {
                 const s = localStorage.getItem('miaStockData_LIVE');
-                if(s) { 
-                    const p = JSON.parse(s); 
-                    this.bars = p.bars; 
-                    this.isDark = p.theme; 
-                    this.activeBarIndex = p.activeBarIndex||0; 
-                    if(p.categories) { this.categories=p.categories; }
+                if (s) {
+                    const p = JSON.parse(s);
+                    this.isDark = typeof p.theme === 'boolean' ? p.theme : true;
                     this.clipboardMode = p.clipboardMode || false;
-                    if(p.lang) { this.lang = p.lang; }
-                    if(p.role) { this.role = p.role; }
-                    if(p.barkeeperTab) { this.barkeeperTab = p.barkeeperTab; }
-                    if(p.bkCategories) { this.bkCategories = p.bkCategories; }
-                    if(typeof p.activeBkBarIndex === 'number') { this.activeBkBarIndex = p.activeBkBarIndex; }
-                    if(p.learnStats) { this.learnStats = p.learnStats; }
-                    if(p.bkBars && p.bkBars.length > 0) {
-                        this.bkBars = p.bkBars;
+                    if (p.lang) { this.lang = p.lang; }
+                    if (p.role) { this.role = p.role; }
+                    if (p.barkeeperTab) { this.barkeeperTab = p.barkeeperTab; }
+                    if (typeof p.activeBarIndex === 'number') { this.activeBarIndex = p.activeBarIndex; }
+                    if (typeof p.activeBkBarIndex === 'number') { this.activeBkBarIndex = p.activeBkBarIndex; }
+
+                    if (p.menuVersion === MENU_VERSION) {
+                        this.bars = (Array.isArray(p.bars) && p.bars.length > 0) ? p.bars : this.buildBarsFromDefaults(null, this.bars, getDefaultItems);
+                        this.bkBars = (Array.isArray(p.bkBars) && p.bkBars.length > 0) ? p.bkBars : this.buildBarsFromDefaults(null, this.bkBars, getDefaultBarkeeperItems);
+                        if (p.categories) { this.categories = p.categories; }
+                        if (p.bkCategories) { this.bkCategories = p.bkCategories; }
+                        if (p.learnStats) { this.learnStats = p.learnStats; }
                     } else {
-                        this.bkBars[0].name = this.t.mainBar;
-                        this.bkBars.forEach(bar => {
-                            bar.items = getDefaultBarkeeperItems();
-                        });
+                        // Auf aktuelle Mia-Karte migrieren, dabei UI-Einstellungen und Bar-Namen behalten
+                        this.categories = [...DEFAULT_CATEGORIES];
+                        this.bkCategories = [...DEFAULT_BK_CATEGORIES];
+                        this.bars = this.buildBarsFromDefaults(p.bars, this.bars, getDefaultItems);
+                        this.bkBars = this.buildBarsFromDefaults(p.bkBars, this.bkBars, getDefaultBarkeeperItems);
+                        this.learnStats = {};
+                        this.saveData();
                     }
                 } else {
-                    const old13 = localStorage.getItem('miaStockData_v13');
-                    const old12 = localStorage.getItem('miaStockData_v12');
-                    const oldData = old13 || old12;
-                    if(oldData) {
-                        const p = JSON.parse(oldData);
-                        this.bars = p.bars;
-                        this.isDark = p.theme;
-                        this.categories = ['Alle', '0.2L', '0.25L', '0.33L', '0.5L', '0.75L', '1.0L']; 
-                    } else {
-                        this.bars[0].name = this.t.mainBar;
-                        this.bars.forEach(bar => {
-                            bar.items = getDefaultItems();
-                        });
-                    }
-                    this.bkBars[0].name = this.t.mainBar;
-                    this.bkBars.forEach(bar => {
-                        bar.items = getDefaultBarkeeperItems();
-                    });
+                    const oldData = localStorage.getItem('miaStockData_v13') || localStorage.getItem('miaStockData_v12');
+                    const parsedOld = oldData ? JSON.parse(oldData) : null;
+                    if (parsedOld && typeof parsedOld.theme === 'boolean') { this.isDark = parsedOld.theme; }
+                    this.categories = [...DEFAULT_CATEGORIES];
+                    this.bkCategories = [...DEFAULT_BK_CATEGORIES];
+                    this.bars = this.buildBarsFromDefaults(parsedOld && parsedOld.bars, this.bars, getDefaultItems);
+                    this.bkBars = this.buildBarsFromDefaults(null, this.bkBars, getDefaultBarkeeperItems);
                     this.saveData();
                 }
+                this.activeBarIndex = Math.min(this.activeBarIndex || 0, Math.max(0, this.bars.length - 1));
+                this.activeBkBarIndex = Math.min(this.activeBkBarIndex || 0, Math.max(0, this.bkBars.length - 1));
                 this.applyTheme();
                 this.applyLang();
             }
         },
         mounted() { 
             this.loadData(); 
+            if (this.role === 'barkeeper' && this.barkeeperTab === 'learn' && !this.currentLearnCard) {
+                this.nextLearnCard();
+            }
             document.addEventListener('click', this.closeLangMenu);
         },
         beforeUnmount() {
