@@ -429,13 +429,6 @@
         }
 
         /* BOOTE SPARTE */
-        .boats-toolbar {
-            max-width: 520px;
-            margin: 0 auto 12px auto;
-            display: flex;
-            gap: 8px;
-            align-items: center;
-        }
         .boats-list {
             max-width: 520px;
             margin: 0 auto;
@@ -498,15 +491,6 @@
             font-weight: 600;
             color: var(--text-secondary);
             line-height: 1.35;
-        }
-        .boat-blurred {
-            filter: blur(8px);
-            opacity: 0.5;
-            transition: filter 0.15s ease, opacity 0.15s ease;
-        }
-        .boat-card.boat-revealed .boat-blurred {
-            filter: blur(0);
-            opacity: 1;
         }
 
         .ingredient-list {
@@ -886,24 +870,17 @@
 
         <!-- TAB 3: BOOTE ÜBERSICHT -->
         <div v-if="barkeeperTab === 'boats'" class="bk-section">
-            <div class="boats-toolbar">
-                <input type="text" v-model="boatSearch" :placeholder="t.searchBoat" class="input-clean">
-                <button class="action-btn-secondary" :style="hideBoatDetails ? { background: 'var(--accent)', color: 'white' } : {}" @click="toggleBoatQuizHide">
-                    <i class="fas" :class="hideBoatDetails ? 'fa-eye-slash' : 'fa-eye'"></i> {{ hideBoatDetails ? t.showAll : t.hideToQuiz }}
-                </button>
-            </div>
-
             <div class="boats-list">
-                <div v-for="boat in filteredBoats" :key="boat.id" class="boat-card" :class="{ 'boat-revealed': revealedBoats[boat.id] }" :style="{ borderTopColor: boat.color, cursor: hideBoatDetails ? 'pointer' : 'default' }" @click="hideBoatDetails ? toggleRevealBoat(boat.id) : null">
+                <div v-for="boat in boats" :key="boat.id" class="boat-card" :style="{ borderTopColor: boat.color }">
                     <div class="boat-header">
                         <div class="boat-title">{{ boat.name }}</div>
-                        <div class="boat-meta-badges" :class="{ 'boat-blurred': hideBoatDetails }">
+                        <div class="boat-meta-badges">
                             <span class="drink-badge size-badge"><i class="fas fa-wine-bottle"></i> {{ boat.size }}</span>
                             <span class="drink-badge price-badge"><i class="fas fa-tag"></i> {{ formatPrice(boat.price) }}</span>
                         </div>
                     </div>
 
-                    <div class="boat-details-grid" :class="{ 'boat-blurred': hideBoatDetails }">
+                    <div class="boat-details-grid">
                         <div class="boat-detail-pill">
                             <i class="fas fa-glass-water" style="color: var(--accent);"></i>
                             <span>+ {{ boat.mixer }}</span>
@@ -914,7 +891,7 @@
                         </div>
                     </div>
 
-                    <div v-if="boat.bottles" class="boat-bottles-note" :class="{ 'boat-blurred': hideBoatDetails }">
+                    <div v-if="boat.bottles" class="boat-bottles-note">
                         <strong style="color: var(--text-primary);">{{ t.availableBottles }}:</strong> {{ boat.bottles.join(', ') }}
                     </div>
                 </div>
@@ -1204,8 +1181,8 @@
         });
     }
 
-    const MENU_VERSION = '2026-karte-v8';
-    const DEFAULT_CATEGORIES = ['Alle', '0.2L', '0.25L', '0.33L', '0.5L', '0.75L', '1.0L', 'Säfte', 'Red Bull'];
+    const MENU_VERSION = '2026-karte-v10';
+    const DEFAULT_CATEGORIES = ['Alle', 'Red Bull', '0.2L', '0.25L', '0.33L', '0.5L', '0.75L', '1.0L', 'Säfte'];
     const DEFAULT_BK_CATEGORIES = ['Alle', 'Spirituosen', 'Liköre & Aperitifs', 'Schnäpse & Shots', 'Sirup & Extras'];
 
     const translations = {
@@ -1213,8 +1190,7 @@
             title: "Mia Hub", all: "Alle", other: "Sonstiges",
             assistant: "Assistent", barkeeper: "Barkeeper",
             bkStockTab: "Flaschen", bkRecipesTab: "Rezepte", bkBoatsTab: "Boote", bkLearnTab: "Lernmodus",
-            searchDrink: "Getränk suchen...", searchBoat: "Boot suchen...", alkoholfrei: "Alkoholfrei",
-            hideToQuiz: "Verdecken", showAll: "Anzeigen",
+            searchDrink: "Getränk suchen...", alkoholfrei: "Alkoholfrei",
             orLabel: "oder", availableBottles: "Auswahl",
             swipeHint: "Horizontal wischen",
             cardStat: "Statistik", resetStats: "Reset",
@@ -1237,8 +1213,7 @@
             title: "Mia Hub", all: "All", other: "Other",
             assistant: "Assistant", barkeeper: "Bartender",
             bkStockTab: "Bottles", bkRecipesTab: "Recipes", bkBoatsTab: "Boats", bkLearnTab: "Learn Mode",
-            searchDrink: "Search drink...", searchBoat: "Search boat...", alkoholfrei: "Non-Alcoholic",
-            hideToQuiz: "Hide", showAll: "Show",
+            searchDrink: "Search drink...", alkoholfrei: "Non-Alcoholic",
             orLabel: "or", availableBottles: "Selection",
             swipeHint: "Swipe horizontally",
             cardStat: "Stats", resetStats: "Reset",
@@ -1261,8 +1236,7 @@
             title: "ميا هوب", all: "الكل", other: "أخرى",
             assistant: "مساعد", barkeeper: "بارتندر",
             bkStockTab: "الزجاجات", bkRecipesTab: "الوصفات", bkBoatsTab: "القوارب", bkLearnTab: "وضع التعلم",
-            searchDrink: "ابحث عن مشروب...", searchBoat: "ابحث عن قارب...", alkoholfrei: "بدون كحول",
-            hideToQuiz: "إخفاء", showAll: "إظهار",
+            searchDrink: "ابحث عن مشروب...", alkoholfrei: "بدون كحول",
             orLabel: "أو", availableBottles: "الاختيار",
             swipeHint: "اسحب أفقياً",
             cardStat: "إحصائيات", resetStats: "إعادة ضبط",
@@ -1344,7 +1318,7 @@
             { name: 'Lime Juice', category: 'Säfte' },
 
             // Red Bull (0.25L)
-            { name: 'Red Bull Energy Drink', category: 'Red Bull' },
+            { name: 'Red Bull', category: 'Red Bull' },
             { name: 'Red Bull Zero', category: 'Red Bull' },
             { name: 'Red Bull White', category: 'Red Bull' },
             { name: 'Red Bull Blue', category: 'Red Bull' },
@@ -1374,7 +1348,6 @@
             { name: 'Bacardi', category: 'Spirituosen' },
             { name: 'Bacardi Razz', category: 'Spirituosen' },
             { name: 'Cachaça', category: 'Spirituosen' },
-            { name: 'Rum 73%', category: 'Spirituosen' },
             { name: 'Bombay Sapphire Gin', category: 'Spirituosen' },
             { name: 'Sierra Tequila Weiß', category: 'Spirituosen' },
             { name: 'Sierra Tequila Braun', category: 'Spirituosen' },
@@ -1566,9 +1539,6 @@
                 cocktails: COCKTAIL_CARDS,
                 boats: BOAT_CARDS,
                 recipeSearch: '',
-                boatSearch: '',
-                hideBoatDetails: false,
-                revealedBoats: {},
                 activeRecipeIdx: 0,
                 learnStats: {}, // { [cardId]: { correct: 0, wrong: 0 } }
                 currentLearnCard: null,
@@ -1638,18 +1608,6 @@
                     this.formatPrice(c.price).toLowerCase().includes(q) ||
                     c.ingredients.some(ing => ing.toLowerCase().includes(q))
                 );
-            },
-            filteredBoats() {
-                const q = this.boatSearch.trim().toLowerCase();
-                if (!q) return this.boats;
-                return this.boats.filter(b =>
-                    b.name.toLowerCase().includes(q) ||
-                    b.size.toLowerCase().includes(q) ||
-                    this.formatPrice(b.price).toLowerCase().includes(q) ||
-                    b.mixer.toLowerCase().includes(q) ||
-                    b.redBull.toLowerCase().includes(q) ||
-                    (b.bottles && b.bottles.some(bot => bot.toLowerCase().includes(q)))
-                );
             }
         },
         watch: {
@@ -1697,15 +1655,6 @@
             exitFocusMode() { this.focusMode = false; this.clipboardMode = false; this.sortMode = false; },
             toggleClipboardMode() { this.clipboardMode = !this.clipboardMode; },
             toggleSortMode() { this.sortMode = !this.sortMode; this.deleteModeId = null; },
-
-            // --- BOOTE MERK-TOGGLE ---
-            toggleBoatQuizHide() {
-                this.hideBoatDetails = !this.hideBoatDetails;
-                this.revealedBoats = {};
-            },
-            toggleRevealBoat(id) {
-                this.revealedBoats[id] = !this.revealedBoats[id];
-            },
 
             // --- REZEPTE CAROUSEL ---
             scrollToRecipe(idx) {
@@ -2048,7 +1997,8 @@
                         if (p.learnStats) { this.learnStats = p.learnStats; }
                     } else {
                         // Auf aktuelle Mia-Karte migrieren; Barkeeper startet als einzelne "Bar 1" (oder behält umbenannten Namen ab v5)
-                        const isRecentSchema = ['2026-karte-v5', '2026-karte-v6', '2026-karte-v7'].includes(p.menuVersion);
+                        const vMatch = typeof p.menuVersion === 'string' ? /^2026-karte-v(\d+)$/.exec(p.menuVersion) : null;
+                        const isRecentSchema = !!(vMatch && parseInt(vMatch[1], 10) >= 5);
                         this.categories = [...DEFAULT_CATEGORIES];
                         this.bkCategories = [...DEFAULT_BK_CATEGORIES];
                         this.bars = this.buildBarsFromDefaults(p.bars, this.bars, getDefaultItems);
