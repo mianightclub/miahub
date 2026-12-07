@@ -148,7 +148,7 @@
         }
         .bk-mode-tabs::-webkit-scrollbar { display: none; }
         .bk-mode-btn {
-            flex: 1;
+            flex: 1 0 auto;
             background: var(--input-bg);
             color: var(--text-primary);
             border: none;
@@ -493,6 +493,194 @@
             line-height: 1.35;
         }
 
+        /* BAR-AUFBAU GALERIE & LIGHTBOX */
+        .setup-info-banner {
+            max-width: 780px;
+            margin: 0 auto 12px auto;
+            background: rgba(10, 132, 255, 0.12);
+            border: 1px solid rgba(10, 132, 255, 0.3);
+            border-radius: 12px;
+            padding: 10px 13px;
+            font-size: 0.84rem;
+            line-height: 1.45;
+            color: var(--text-primary);
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+            box-sizing: border-box;
+        }
+        .setup-info-banner i {
+            color: var(--accent);
+            font-size: 1rem;
+            margin-top: 2px;
+            flex-shrink: 0;
+        }
+        .setup-gallery-grid {
+            max-width: 780px;
+            margin: 0 auto;
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+        }
+        @media (min-width: 640px) {
+            .setup-gallery-grid {
+                grid-template-columns: repeat(3, 1fr);
+                gap: 12px;
+            }
+        }
+        .setup-photo-card {
+            background: var(--card-bg);
+            border-radius: 14px;
+            overflow: hidden;
+            box-shadow: var(--shadow);
+            cursor: pointer;
+            position: relative;
+            transition: transform 0.15s ease;
+            display: flex;
+            flex-direction: column;
+        }
+        .setup-photo-card:active {
+            transform: scale(0.97);
+        }
+        .setup-thumb-wrap {
+            position: relative;
+            width: 100%;
+            aspect-ratio: 4 / 3;
+            background: var(--input-bg);
+            overflow: hidden;
+        }
+        .setup-thumb-wrap img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+        }
+        .setup-zoom-badge {
+            position: absolute;
+            top: 8px;
+            right: 8px;
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            background: rgba(0, 0, 0, 0.62);
+            color: #fff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.78rem;
+            backdrop-filter: blur(4px);
+        }
+        .setup-photo-caption {
+            padding: 8px 10px;
+            font-size: 0.8rem;
+            font-weight: 700;
+            color: var(--text-primary);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .lightbox-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.96);
+            z-index: 2000;
+            display: flex;
+            flex-direction: column;
+        }
+        .lightbox-topbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            padding: 12px 15px;
+            color: #fff;
+            background: rgba(20, 20, 22, 0.85);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            flex-shrink: 0;
+        }
+        .lightbox-title {
+            font-size: 0.92rem;
+            font-weight: 700;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            flex: 1;
+        }
+        .lightbox-actions {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-shrink: 0;
+        }
+        .lightbox-btn {
+            background: rgba(255, 255, 255, 0.14);
+            color: #fff;
+            border: none;
+            width: 38px;
+            height: 38px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1rem;
+            cursor: pointer;
+        }
+        .lightbox-btn.active {
+            background: var(--accent);
+        }
+        .lightbox-stage {
+            flex: 1;
+            position: relative;
+            overflow: auto;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 12px;
+            -webkit-overflow-scrolling: touch;
+        }
+        .lightbox-stage.is-zoomed {
+            display: block;
+            padding: 0;
+        }
+        .lightbox-img {
+            max-width: 100%;
+            max-height: 100%;
+            object-fit: contain;
+            border-radius: 8px;
+            cursor: zoom-in;
+            touch-action: pinch-zoom;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+        .lightbox-img.is-zoomed {
+            width: 200%;
+            max-width: none;
+            max-height: none;
+            border-radius: 0;
+            cursor: zoom-out;
+            display: block;
+        }
+        .lightbox-nav {
+            position: fixed;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            background: rgba(0, 0, 0, 0.6);
+            color: #fff;
+            font-size: 1.1rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            z-index: 2010;
+            backdrop-filter: blur(8px);
+        }
+        .lightbox-nav.prev { left: 12px; }
+        .lightbox-nav.next { right: 12px; }
+
         .ingredient-list {
             list-style: none;
             padding: 0;
@@ -714,6 +902,9 @@
                 <button class="bk-mode-btn" :class="{ active: barkeeperTab === 'boats' }" @click="barkeeperTab = 'boats'">
                     <i class="fas fa-ship"></i> {{ t.bkBoatsTab }}
                 </button>
+                <button class="bk-mode-btn" :class="{ active: barkeeperTab === 'setup' }" @click="barkeeperTab = 'setup'">
+                    <i class="fas fa-images"></i> {{ t.bkSetupTab }}
+                </button>
                 <button class="bk-mode-btn" :class="{ active: barkeeperTab === 'learn' }" @click="startLearnMode">
                     <i class="fas fa-graduation-cap"></i> {{ t.bkLearnTab }}
                 </button>
@@ -823,6 +1014,9 @@
                 <button class="bk-mode-btn" :class="{ active: barkeeperTab === 'boats' }" @click="barkeeperTab = 'boats'">
                     <i class="fas fa-ship"></i> {{ t.bkBoatsTab }}
                 </button>
+                <button class="bk-mode-btn" :class="{ active: barkeeperTab === 'setup' }" @click="barkeeperTab = 'setup'">
+                    <i class="fas fa-images"></i> {{ t.bkSetupTab }}
+                </button>
                 <button class="bk-mode-btn" :class="{ active: barkeeperTab === 'learn' }" @click="startLearnMode">
                     <i class="fas fa-graduation-cap"></i> {{ t.bkLearnTab }}
                 </button>
@@ -898,7 +1092,27 @@
             </div>
         </div>
 
-        <!-- TAB 4: INTERAKTIVER LERNMODUS -->
+        <!-- TAB 4: BAR-AUFBAU GALERIE -->
+        <div v-if="barkeeperTab === 'setup'" class="bk-section">
+            <div class="setup-info-banner">
+                <i class="fas fa-circle-info"></i>
+                <span>{{ t.setupNote }}</span>
+            </div>
+            <div style="text-align: center; color: var(--text-secondary); font-size: 0.85rem; margin-bottom: 12px; font-weight: 600;">
+                <i class="fas fa-magnifying-glass-plus"></i> {{ t.setupHint }} ({{ setupImages.length }})
+            </div>
+            <div class="setup-gallery-grid">
+                <div v-for="(img, idx) in setupImages" :key="img.src" class="setup-photo-card" @click="openSetupImage(idx)">
+                    <div class="setup-thumb-wrap">
+                        <img :src="img.src" :alt="img.title" loading="lazy">
+                        <div class="setup-zoom-badge"><i class="fas fa-expand"></i></div>
+                    </div>
+                    <div class="setup-photo-caption">{{ img.title }}</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB 5: INTERAKTIVER LERNMODUS -->
         <div v-if="barkeeperTab === 'learn'" class="bk-section">
             <div v-if="currentLearnCard" class="learn-card">
                 <div class="learn-stats-bar">
@@ -1144,6 +1358,26 @@
         </div>
     </div>
 
+    <!-- LIGHTBOX FÜR BAR-AUFBAU BILDER -->
+    <div v-if="selectedSetupImage" class="lightbox-overlay" @click.self="closeSetupImage">
+        <div class="lightbox-topbar">
+            <div class="lightbox-title">{{ selectedSetupIdx + 1 }} / {{ setupImages.length }} — {{ selectedSetupImage.title }}</div>
+            <div class="lightbox-actions">
+                <button class="lightbox-btn" :class="{ active: setupZoomed }" @click="toggleSetupZoom" :aria-label="t.toggleZoom">
+                    <i class="fas" :class="setupZoomed ? 'fa-magnifying-glass-minus' : 'fa-magnifying-glass-plus'"></i>
+                </button>
+                <button class="lightbox-btn" @click="closeSetupImage" :aria-label="t.close">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+        </div>
+        <div class="lightbox-stage" :class="{ 'is-zoomed': setupZoomed }" @click.self="closeSetupImage">
+            <img :src="selectedSetupImage.src" :alt="selectedSetupImage.title" class="lightbox-img" :class="{ 'is-zoomed': setupZoomed }" @click="toggleSetupZoom">
+        </div>
+        <button v-if="setupImages.length > 1" class="lightbox-nav prev" @click.stop="prevSetupImage"><i class="fas fa-chevron-left"></i></button>
+        <button v-if="setupImages.length > 1" class="lightbox-nav next" @click.stop="nextSetupImage"><i class="fas fa-chevron-right"></i></button>
+    </div>
+
 </div>
 
 <script>
@@ -1189,8 +1423,10 @@
         de: {
             title: "Mia Hub", all: "Alle", other: "Sonstiges",
             assistant: "Assistent", barkeeper: "Barkeeper",
-            bkStockTab: "Flaschen", bkRecipesTab: "Rezepte", bkBoatsTab: "Boote", bkLearnTab: "Lernmodus",
+            bkStockTab: "Flaschen", bkRecipesTab: "Rezepte", bkBoatsTab: "Boote", bkSetupTab: "Aufbau", bkLearnTab: "Lernmodus",
             searchDrink: "Getränk suchen...", alkoholfrei: "Alkoholfrei",
+            setupHint: "Bild antippen zum Vergrößern", toggleZoom: "Vergrößern",
+            setupNote: "Hinweis: Diese Bilder dienen nur zur Orientierung und als Richtwert. Je nach Bar und Platzangebot gibt es Abweichungen – zudem ist der Aufbau von Barkeeper zu Barkeeper unterschiedlich.",
             orLabel: "oder", availableBottles: "Auswahl",
             swipeHint: "Horizontal wischen",
             cardStat: "Statistik", resetStats: "Reset",
@@ -1212,8 +1448,10 @@
         en: {
             title: "Mia Hub", all: "All", other: "Other",
             assistant: "Assistant", barkeeper: "Bartender",
-            bkStockTab: "Bottles", bkRecipesTab: "Recipes", bkBoatsTab: "Boats", bkLearnTab: "Learn Mode",
+            bkStockTab: "Bottles", bkRecipesTab: "Recipes", bkBoatsTab: "Boats", bkSetupTab: "Setup", bkLearnTab: "Learn Mode",
             searchDrink: "Search drink...", alkoholfrei: "Non-Alcoholic",
+            setupHint: "Tap image to enlarge", toggleZoom: "Toggle zoom",
+            setupNote: "Note: These photos are only for orientation and as a guideline. Depending on the bar and available space, layouts can vary – and every bartender sets up their station slightly differently.",
             orLabel: "or", availableBottles: "Selection",
             swipeHint: "Swipe horizontally",
             cardStat: "Stats", resetStats: "Reset",
@@ -1235,8 +1473,10 @@
         ar: {
             title: "ميا هوب", all: "الكل", other: "أخرى",
             assistant: "مساعد", barkeeper: "بارتندر",
-            bkStockTab: "الزجاجات", bkRecipesTab: "الوصفات", bkBoatsTab: "القوارب", bkLearnTab: "وضع التعلم",
+            bkStockTab: "الزجاجات", bkRecipesTab: "الوصفات", bkBoatsTab: "القوارب", bkSetupTab: "التجهيز", bkLearnTab: "وضع التعلم",
             searchDrink: "ابحث عن مشروب...", alkoholfrei: "بدون كحول",
+            setupHint: "اضغط على الصورة للتكبير", toggleZoom: "تكبير/تصغير",
+            setupNote: "ملاحظة: هذه الصور للاسترشاد والتوجيه فقط. قد تختلف الترتيبات من بار إلى آخر حسب المساحة المتاحة، كما يختلف تجهيز البار من بارتندر إلى آخر.",
             orLabel: "أو", availableBottles: "الاختيار",
             swipeHint: "اسحب أفقياً",
             cardStat: "إحصائيات", resetStats: "إعادة ضبط",
@@ -1459,6 +1699,36 @@
     ];
 
     // =========================================================
+    // BAR-AUFBAU BILDER AUS /images:
+    // =========================================================
+    const SETUP_IMAGES = [
+        { src: './images/rn_image_picker_lib_temp_006796b9-7075-444a-b48e-9478e052f0e5.jpg', title: '1 · Eiswürfelfach & Gläser' },
+        { src: './images/rn_image_picker_lib_temp_1dbb759a-4f25-4e06-bd29-0be9376177dc.jpg', title: '2 · Cocktail-Station & Eisbox' },
+        { src: './images/rn_image_picker_lib_temp_4c840991-5507-4eb3-b9f4-47a83db674be.jpg', title: '3 · Shaker, Säfte & Mia Vodka' },
+        { src: './images/rn_image_picker_lib_temp_51efd7a1-b5c1-4cc4-aae4-9cf57dad497c.jpg', title: '4 · Gläser, Shaker & Flaschen' },
+        { src: './images/rn_image_picker_lib_temp_64f6ebe2-8e59-4797-8f13-09455bdcc76d.jpg', title: '5 · Gläser & Kanister' },
+        { src: './images/rn_image_picker_lib_temp_6f4c0fb2-e934-4a03-b1cc-c663a52626e2.jpg', title: '6 · Gläser & Eisfach' },
+        { src: './images/rn_image_picker_lib_temp_721a5d42-edd9-40ff-91ed-397d9416ae06.jpg', title: '7 · Hauptreihe & Limetten' },
+        { src: './images/rn_image_picker_lib_temp_7595af3e-322e-43d4-8cbe-574b42e60a0e.jpg', title: '8 · Säfte, Sirup & Liköre' },
+        { src: './images/rn_image_picker_lib_temp_83d152e4-2622-4ec7-9c85-ca1c439a3b28.jpg', title: '9 · Gläserstapel & Eisfach' },
+        { src: './images/rn_image_picker_lib_temp_8c0bc742-e4b3-4c35-9693-47ac0f748613.jpg', title: '10 · Shot-Reihe & Shaker' },
+        { src: './images/rn_image_picker_lib_temp_96e164c2-25b3-4225-91d2-f6e2f720868d.jpg', title: '11 · Rum, Gin & Whiskey' },
+        { src: './images/rn_image_picker_lib_temp_9c60a32f-202f-409c-b67f-935b766132a9.jpg', title: '12 · Untertheke Kisten (1)' },
+        { src: './images/rn_image_picker_lib_temp_9ef6b10a-d4ca-4a22-ac4e-93b9effad0a5.jpg', title: '13 · Flaschenreihe Hochformat' },
+        { src: './images/rn_image_picker_lib_temp_b7c512ce-5cf1-49d2-b9ab-ced4d302b30f.jpg', title: '14 · Polar Limes, Cola & Vodka' },
+        { src: './images/rn_image_picker_lib_temp_d07f70e8-f7ab-49e2-890d-a56784ab641b.jpg', title: '15 · Eisfach, Pitu & Wasser' },
+        { src: './images/rn_image_picker_lib_temp_d1190135-d28c-43f0-8979-e412786af02f.jpg', title: '16 · Übergang Cola bis Aperol' },
+        { src: './images/rn_image_picker_lib_temp_d329ec90-9a40-4498-adc8-a5cc86c10e26.jpg', title: '17 · Spülbecken & Eisbox' },
+        { src: './images/rn_image_picker_lib_temp_d3ba93f5-d5be-42c8-8b4a-8b2065bcabdb.jpg', title: '18 · Komplette Frontübersicht' },
+        { src: './images/rn_image_picker_lib_temp_d8c2d973-db5e-4dc9-8e94-3242a3f98320.jpg', title: '19 · Shotgläser & Früchte' },
+        { src: './images/rn_image_picker_lib_temp_e307d6eb-a50c-42b8-a79a-df99fc135dcd.jpg', title: '20 · Jägermeister-Matte & Unterbau' },
+        { src: './images/rn_image_picker_lib_temp_e3d38562-599f-4aad-a427-989abc1e3e7b.jpg', title: '21 · Flaschen & Softdrinks' },
+        { src: './images/rn_image_picker_lib_temp_f4a2ebf2-4b71-43ca-bbea-304576e7baf5.jpg', title: '22 · Gläser & Limetten rechts' },
+        { src: './images/rn_image_picker_lib_temp_f720a0d9-6106-4232-b5fb-c09dd6151b8d.jpg', title: '23 · Untertheke Kisten (2)' },
+        { src: './images/rn_image_picker_lib_temp_f81d1514-b6fb-448a-9d10-8b7139312f48.jpg', title: '24 · Aufbau links mit Tüchern' }
+    ];
+
+    // =========================================================
     // ALLE 35 REZEPT-KARTEN LAUT MIA NIGHTCLUB KARTE + PREISE:
     // =========================================================
     const COCKTAIL_CARDS = [
@@ -1535,9 +1805,12 @@
                 activeBkBarIndex: 0,
                 bkBars: [{ id: 'bkb1', name: 'Bar 1', items: [] }],
 
-                // Barkeeper Rezepte, Boote & Lernmodus
+                // Barkeeper Rezepte, Boote, Aufbau & Lernmodus
                 cocktails: COCKTAIL_CARDS,
                 boats: BOAT_CARDS,
+                setupImages: SETUP_IMAGES,
+                selectedSetupIdx: null,
+                setupZoomed: false,
                 recipeSearch: '',
                 activeRecipeIdx: 0,
                 learnStats: {}, // { [cardId]: { correct: 0, wrong: 0 } }
@@ -1608,6 +1881,10 @@
                     this.formatPrice(c.price).toLowerCase().includes(q) ||
                     c.ingredients.some(ing => ing.toLowerCase().includes(q))
                 );
+            },
+            selectedSetupImage() {
+                if (this.selectedSetupIdx === null) return null;
+                return this.setupImages[this.selectedSetupIdx] || null;
             }
         },
         watch: {
@@ -1655,6 +1932,35 @@
             exitFocusMode() { this.focusMode = false; this.clipboardMode = false; this.sortMode = false; },
             toggleClipboardMode() { this.clipboardMode = !this.clipboardMode; },
             toggleSortMode() { this.sortMode = !this.sortMode; this.deleteModeId = null; },
+
+            // --- BAR-AUFBAU GALERIE & LIGHTBOX ---
+            openSetupImage(idx) {
+                this.selectedSetupIdx = idx;
+                this.setupZoomed = false;
+            },
+            closeSetupImage() {
+                this.selectedSetupIdx = null;
+                this.setupZoomed = false;
+            },
+            toggleSetupZoom() {
+                this.setupZoomed = !this.setupZoomed;
+            },
+            prevSetupImage() {
+                if (this.selectedSetupIdx === null || !this.setupImages.length) return;
+                this.selectedSetupIdx = (this.selectedSetupIdx - 1 + this.setupImages.length) % this.setupImages.length;
+                this.setupZoomed = false;
+            },
+            nextSetupImage() {
+                if (this.selectedSetupIdx === null || !this.setupImages.length) return;
+                this.selectedSetupIdx = (this.selectedSetupIdx + 1) % this.setupImages.length;
+                this.setupZoomed = false;
+            },
+            handleLightboxKeydown(e) {
+                if (this.selectedSetupIdx === null) return;
+                if (e.key === 'Escape') this.closeSetupImage();
+                else if (e.key === 'ArrowLeft') this.prevSetupImage();
+                else if (e.key === 'ArrowRight') this.nextSetupImage();
+            },
 
             // --- REZEPTE CAROUSEL ---
             scrollToRecipe(idx) {
@@ -2030,9 +2336,11 @@
                 this.nextLearnCard();
             }
             document.addEventListener('click', this.closeLangMenu);
+            document.addEventListener('keydown', this.handleLightboxKeydown);
         },
         beforeUnmount() {
             document.removeEventListener('click', this.closeLangMenu);
+            document.removeEventListener('keydown', this.handleLightboxKeydown);
             if (this.memorizeTimer) clearInterval(this.memorizeTimer);
         }
     }).mount('#app');

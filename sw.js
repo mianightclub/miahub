@@ -1,4 +1,4 @@
-const CACHE_NAME = 'mia-hub-v12';
+const CACHE_NAME = 'mia-hub-v14';
 const ASSETS = [
   './',
   './index.html',
