@@ -1204,8 +1204,8 @@
         });
     }
 
-    const MENU_VERSION = '2026-karte-v7';
-    const DEFAULT_CATEGORIES = ['Alle', '0.2L', '0.25L', '0.33L', '0.5L', '0.75L', '1.0L', 'Säfte'];
+    const MENU_VERSION = '2026-karte-v8';
+    const DEFAULT_CATEGORIES = ['Alle', '0.2L', '0.25L', '0.33L', '0.5L', '0.75L', '1.0L', 'Säfte', 'Red Bull'];
     const DEFAULT_BK_CATEGORIES = ['Alle', 'Spirituosen', 'Liköre & Aperitifs', 'Schnäpse & Shots', 'Sirup & Extras'];
 
     const translations = {
@@ -1295,7 +1295,7 @@
             { name: 'Mezzo Mix', category: '0.2L' },
             { name: 'Sprite', category: '0.2L' },
 
-            // 0.25L Wasser, Schweppes & Red Bull
+            // 0.25L Wasser & Schweppes
             { name: 'Adelholzener Spritzig', category: '0.25L' },
             { name: 'Adelholzener Still', category: '0.25L' },
             { name: 'Schweppes Bitter Lemon', category: '0.25L' },
@@ -1303,14 +1303,6 @@
             { name: 'Schweppes Wild Berry', category: '0.25L' },
             { name: 'Schweppes Ginger Beer', category: '0.25L' },
             { name: 'Schweppes Tonic Water', category: '0.25L' },
-            { name: 'Red Bull Energy Drink', category: '0.25L' },
-            { name: 'Red Bull Zero', category: '0.25L' },
-            { name: 'Red Bull White', category: '0.25L' },
-            { name: 'Red Bull Blue', category: '0.25L' },
-            { name: 'Red Bull Green', category: '0.25L' },
-            { name: 'Red Bull Pink', category: '0.25L' },
-            { name: 'Red Bull Yellow', category: '0.25L' },
-            { name: 'Red Bull Orange', category: '0.25L' },
 
             // 0.33L Bier & Weinschorle
             { name: 'Beck\'s', category: '0.33L' },
@@ -1349,7 +1341,17 @@
             { name: 'Kirschsaft', category: 'Säfte' },
             { name: 'Apfelsaft', category: 'Säfte' },
             { name: 'Zitronensaft', category: 'Säfte' },
-            { name: 'Lime Juice', category: 'Säfte' }
+            { name: 'Lime Juice', category: 'Säfte' },
+
+            // Red Bull (0.25L)
+            { name: 'Red Bull Energy Drink', category: 'Red Bull' },
+            { name: 'Red Bull Zero', category: 'Red Bull' },
+            { name: 'Red Bull White', category: 'Red Bull' },
+            { name: 'Red Bull Blue', category: 'Red Bull' },
+            { name: 'Red Bull Green', category: 'Red Bull' },
+            { name: 'Red Bull Pink', category: 'Red Bull' },
+            { name: 'Red Bull Yellow', category: 'Red Bull' },
+            { name: 'Red Bull Orange', category: 'Red Bull' }
         ];
 
         return standardDrinks.map(drink => ({
@@ -2045,8 +2047,8 @@
                         if (p.bkCategories) { this.bkCategories = p.bkCategories; }
                         if (p.learnStats) { this.learnStats = p.learnStats; }
                     } else {
-                        // Auf aktuelle Mia-Karte migrieren; Barkeeper startet als einzelne "Bar 1" (oder behält umbenannten v5/v6-Namen)
-                        const isRecentSchema = p.menuVersion === '2026-karte-v5' || p.menuVersion === '2026-karte-v6';
+                        // Auf aktuelle Mia-Karte migrieren; Barkeeper startet als einzelne "Bar 1" (oder behält umbenannten Namen ab v5)
+                        const isRecentSchema = ['2026-karte-v5', '2026-karte-v6', '2026-karte-v7'].includes(p.menuVersion);
                         this.categories = [...DEFAULT_CATEGORIES];
                         this.bkCategories = [...DEFAULT_BK_CATEGORIES];
                         this.bars = this.buildBarsFromDefaults(p.bars, this.bars, getDefaultItems);
