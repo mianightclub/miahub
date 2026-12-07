@@ -1039,12 +1039,40 @@
 
 <script>
     if ('serviceWorker' in navigator) {
+        const hadController = !!navigator.serviceWorker.controller;
+        let refreshing = false;
+
+        navigator.serviceWorker.addEventListener('controllerchange', () => {
+            if (!hadController || refreshing) return;
+            refreshing = true;
+            window.location.reload();
+        });
+
         window.addEventListener('load', () => {
-            navigator.serviceWorker.register('./sw.js').catch(err => console.log('SW err', err));
+            navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).then((reg) => {
+                if (reg.waiting) {
+                    reg.waiting.postMessage({ type: 'SKIP_WAITING' });
+                }
+                reg.addEventListener('updatefound', () => {
+                    const newWorker = reg.installing;
+                    if (!newWorker) return;
+                    newWorker.addEventListener('statechange', () => {
+                        if (newWorker.state === 'installed' && navigator.serviceWorker.controller) {
+                            newWorker.postMessage({ type: 'SKIP_WAITING' });
+                        }
+                    });
+                });
+                reg.update().catch(() => {});
+                document.addEventListener('visibilitychange', () => {
+                    if (document.visibilityState === 'visible') {
+                        reg.update().catch(() => {});
+                    }
+                });
+            }).catch(err => console.log('SW err', err));
         });
     }
 
-    const MENU_VERSION = '2026-karte-v3';
+    const MENU_VERSION = '2026-karte-v4';
     const DEFAULT_CATEGORIES = ['Alle', '0.2L', '0.25L', '0.33L', '0.5L', '0.75L', '1.0L', 'Säfte & Sirup', 'Boote & Flaschen', 'Mix-Alkohol'];
     const DEFAULT_BK_CATEGORIES = ['Alle', 'Spirituosen', 'Liköre & Aperitifs', 'Schnäpse & Shots'];
 
@@ -1292,7 +1320,7 @@
         // Cocktails (8,00 €)
         { id: 'c4', name: 'Caipirinha', alkoholfrei: false, shaken: false, price: 8, color: '#ec7063', ingredients: ['6 Limetten', '2 Löffel brauner Zucker', '2cl Lime Juice', 'Stößeln – Eis', '5cl Cachaça', 'Umrühren – Eis'] },
         { id: 'c5', name: 'Cuba Libre', alkoholfrei: false, shaken: false, price: 8, color: '#cd6155', ingredients: ['2 Limetten', '4cl Rum', 'Cola'] },
-        { id: 'c6', name: 'Long Island Ice Tea', alkoholfrei: false, shaken: false, price: 8, color: '#5c6bc0', ingredients: ['2cl Vodka', '2cl Tequila', '2cl Rum', '2cl Gin', '1cl Zitronensaft', '1cl Orangensaft', 'Cola', '2 Limetten'] },
+        { id: 'c6', name: 'Long Island Ice Tea', alkoholfrei: false, shaken: false, price: 8, color: '#5c6bc0', ingredients: ['2cl Vodka', '2cl Tequila', '2cl Bacardi', '2cl Bombay Sapphire Gin', '1cl Zitronensaft', '1cl Orangensaft', 'Cola', '2 Limetten'] },
         { id: 'c7', name: 'Moscow Mule', alkoholfrei: false, shaken: false, price: 8, color: '#fbc02d', ingredients: ['4cl Vodka', 'Limette', 'Schweppes Ginger Beer'] },
         { id: 'c8', name: 'Munich Mule', alkoholfrei: false, shaken: false, price: 8, color: '#fbc02d', ingredients: ['4cl Bombay Sapphire Gin', 'Limette', 'Schweppes Ginger Beer'] },
         { id: 'c9', name: 'Pornstar Martini', alkoholfrei: false, shaken: true, price: 8, color: '#ffca28', ingredients: ['4cl Vodka', '2cl Passoa', '2cl Vanillesirup', 'Maracujasaft'] },
@@ -1301,7 +1329,7 @@
         { id: 'c12', name: 'Solero', alkoholfrei: false, shaken: true, price: 8, color: '#4fc3f7', ingredients: ['4cl Vodka', '2cl Vanillelikör', '1cl Zitronensaft', 'Orangen- & Maracujasaft'] },
         { id: 'c13', name: 'Tequila Sunrise', alkoholfrei: false, shaken: false, price: 8, color: '#66bb6a', ingredients: ['4cl Tequila', 'Orangensaft', 'Grenadine (Glasrand)'] },
         { id: 'c14', name: 'Touch Down', alkoholfrei: false, shaken: true, price: 8, color: '#4db6ac', ingredients: ['4cl Vodka', '2cl Apricot Brandy', '1cl Grenadine', '1cl Zitronensaft', 'Orangen- & Maracujasaft'] },
-        { id: 'c15', name: 'Zombie', alkoholfrei: false, shaken: true, price: 8, color: '#9ccc65', ingredients: ['4cl Rum', '2cl Kirschlikör', '1cl Grenadine', '1cl Zitronensaft', 'Orangensaft'] },
+        { id: 'c15', name: 'Zombie', alkoholfrei: false, shaken: true, price: 8, color: '#9ccc65', ingredients: ['4cl Bacardi', '2cl Kirschlikör', '1cl Grenadine', '1cl Zitronensaft', 'Orangensaft'] },
 
         // Champagner & Co. – Spritz (0,3 l – 8,00 €)
         { id: 'c16', name: 'Aperol Spritz', alkoholfrei: false, shaken: false, size: '0,3 l', price: 8, color: '#f5b041', ingredients: ['Orangenscheibe', '4cl Aperol', 'Prosecco', 'Wasser'] },
