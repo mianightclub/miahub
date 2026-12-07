@@ -1009,13 +1009,21 @@
 
     <div v-if="modals.bar" class="modal-overlay" @click.self="modals.bar = false">
         <div class="modal">
-            <h3>{{ t.manageBars }}</h3>
-            <input v-model="newBarName" :placeholder="t.newBarName" class="input-clean" style="width:90%; margin-bottom:10px;">
-            <button class="modal-btn btn-save" @click="addBar">{{ t.add }}</button>
-            <div style="margin-top:20px; border-top:1px solid #333; padding-top:10px;">
-                <p style="font-size:0.9rem; color:#888;">{{ t.current }}: <strong>{{ activeBarName }}</strong></p>
-                <button v-if="activeBarsList.length > 1" class="modal-btn btn-danger" :class="{ 'confirm-state': deleteBarConfirm }" @click="handleDeleteBar">{{ deleteBarConfirm ? t.sureTapAgain : t.deleteThisBar }}</button>
-            </div>
+            <h3>{{ role === 'barkeeper' ? t.renameBar : t.manageBars }}</h3>
+            <p style="font-size:0.85rem; color:var(--text-secondary); margin:0 0 6px 0;">{{ t.renameBar }} ({{ activeBarName }})</p>
+            <input v-model="renameBarName" :placeholder="t.renameBarPlaceholder" class="input-clean" style="width:90%; margin-bottom:10px;" @keyup.enter="renameCurrentBar">
+            <button class="modal-btn btn-save" @click="renameCurrentBar">{{ t.save }}</button>
+
+            <template v-if="role === 'assistant'">
+                <div style="margin-top:20px; border-top:1px solid #333; padding-top:14px;">
+                    <input v-model="newBarName" :placeholder="t.newBarName" class="input-clean" style="width:90%; margin-bottom:10px;" @keyup.enter="addBar">
+                    <button class="modal-btn btn-save" @click="addBar">{{ t.add }}</button>
+                </div>
+                <div v-if="activeBarsList.length > 1" style="margin-top:16px; border-top:1px solid #333; padding-top:10px;">
+                    <p style="font-size:0.9rem; color:#888;">{{ t.current }}: <strong>{{ activeBarName }}</strong></p>
+                    <button class="modal-btn btn-danger" :class="{ 'confirm-state': deleteBarConfirm }" @click="handleDeleteBar">{{ deleteBarConfirm ? t.sureTapAgain : t.deleteThisBar }}</button>
+                </div>
+            </template>
             <button class="modal-btn btn-close" @click="modals.bar = false">{{ t.close }}</button>
         </div>
     </div>
@@ -1072,9 +1080,9 @@
         });
     }
 
-    const MENU_VERSION = '2026-karte-v4';
-    const DEFAULT_CATEGORIES = ['Alle', '0.2L', '0.25L', '0.33L', '0.5L', '0.75L', '1.0L', 'Säfte & Sirup', 'Boote & Flaschen', 'Mix-Alkohol'];
-    const DEFAULT_BK_CATEGORIES = ['Alle', 'Spirituosen', 'Liköre & Aperitifs', 'Schnäpse & Shots'];
+    const MENU_VERSION = '2026-karte-v5';
+    const DEFAULT_CATEGORIES = ['Alle', '0.2L', '0.25L', '0.33L', '0.5L', '0.75L', '1.0L', 'Säfte'];
+    const DEFAULT_BK_CATEGORIES = ['Alle', 'Spirituosen', 'Liköre & Aperitifs', 'Schnäpse & Shots', 'Boote & Flaschen', 'Sirup & Extras'];
 
     const translations = {
         de: {
@@ -1094,6 +1102,7 @@
             allDone: "Alles erledigt! (Liste leer)", noDrinks: "Keine Getränke angelegt.",
             resetBar: "Bar \"%s\" nullen", yesDeleteAll: "Ja, alles löschen", cancel: "Abbruch",
             drinkPlaceholder: "Getränk (z.B. Cola)", manageBars: "Bars Verwalten",
+            renameBar: "Bar umbenennen", renameBarPlaceholder: "Neuer Bar-Name...", save: "Speichern",
             newBarName: "Neue Bar Name...", add: "Hinzufügen", current: "Aktuell",
             deleteThisBar: "Diese Bar löschen", sureTapAgain: "Sicher? Nochmal tippen!",
             close: "Schließen", sizesCategories: "Größen/Kategorien", newSize: "Neue Größe...", mainBar: "Haupttheke"
@@ -1115,6 +1124,7 @@
             allDone: "All done! (List empty)", noDrinks: "No drinks added.",
             resetBar: "Reset Bar \"%s\"", yesDeleteAll: "Yes, delete all", cancel: "Cancel",
             drinkPlaceholder: "Drink (e.g. Cola)", manageBars: "Manage Bars",
+            renameBar: "Rename Bar", renameBarPlaceholder: "New bar name...", save: "Save",
             newBarName: "New Bar Name...", add: "Add", current: "Current",
             deleteThisBar: "Delete this bar", sureTapAgain: "Sure? Tap again!",
             close: "Close", sizesCategories: "Sizes/Categories", newSize: "New Size...", mainBar: "Main Bar"
@@ -1136,6 +1146,7 @@
             allDone: "تم كل شيء! (القائمة فارغة)", noDrinks: "لم تتم إضافة مشروبات.",
             resetBar: "تصفير البار \"%s\"", yesDeleteAll: "نعم، احذف الكل", cancel: "إلغاء",
             drinkPlaceholder: "مشروب (مثال كولا)", manageBars: "إدارة البارات",
+            renameBar: "إعادة تسمية البار", renameBarPlaceholder: "اسم البار الجديد...", save: "حفظ",
             newBarName: "اسم البار الجديد...", add: "إضافة", current: "الحالي",
             deleteThisBar: "حذف هذا البار", sureTapAgain: "متأكد؟ انقر مرة أخرى!",
             close: "إغلاق", sizesCategories: "الأحجام/الفئات", newSize: "حجم جديد...", mainBar: "البار الرئيسي"
@@ -1164,7 +1175,12 @@
             { name: 'Schweppes Tonic Water', category: '0.25L' },
             { name: 'Red Bull Energy Drink', category: '0.25L' },
             { name: 'Red Bull Zero', category: '0.25L' },
-            { name: 'Red Bull Edition', category: '0.25L' },
+            { name: 'Red Bull White', category: '0.25L' },
+            { name: 'Red Bull Blue', category: '0.25L' },
+            { name: 'Red Bull Green', category: '0.25L' },
+            { name: 'Red Bull Pink', category: '0.25L' },
+            { name: 'Red Bull Yellow', category: '0.25L' },
+            { name: 'Red Bull Orange', category: '0.25L' },
 
             // 0.33L Bier & Weinschorle
             { name: 'Beck\'s', category: '0.33L' },
@@ -1181,68 +1197,28 @@
             { name: 'Franziskaner Weißbier', category: '0.5L' },
             { name: 'Franziskaner Alkoholfrei', category: '0.5L' },
 
-            // 0.75L Prosecco & Champagner
+            // 0.75L Wasser, Prosecco & Champagner
+            { name: 'St. Antony Brunnenwasser Classic', category: '0.75L' },
+            { name: 'St. Antony Brunnenwasser Naturell', category: '0.75L' },
             { name: 'Prosecco Scavi & Ray', category: '0.75L' },
             { name: 'Champagner Moët et Chandon', category: '0.75L' },
             { name: 'Champagner Moët et Chandon ICE Imperial', category: '0.75L' },
 
             // 1.0L Beigetränke / Großflaschen zum Mischen
             { name: 'Coca-Cola Groß', category: '1.0L' },
-            { name: 'Coca-Cola Zero Groß', category: '1.0L' },
             { name: 'Fanta Groß', category: '1.0L' },
             { name: 'Mezzo Mix Groß', category: '1.0L' },
             { name: 'Sprite Groß', category: '1.0L' },
             { name: 'Schweppes Bitter Lemon Groß', category: '1.0L' },
-            { name: 'Schweppes Wild Berry Groß', category: '1.0L' },
             { name: 'Schweppes Tonic Water Groß', category: '1.0L' },
 
-            // Säfte & Sirup
-            { name: 'Orangensaft', category: 'Säfte & Sirup' },
-            { name: 'Maracujasaft', category: 'Säfte & Sirup' },
-            { name: 'Kirschsaft', category: 'Säfte & Sirup' },
-            { name: 'Apfelsaft', category: 'Säfte & Sirup' },
-            { name: 'Zitronensaft', category: 'Säfte & Sirup' },
-            { name: 'Lime Juice', category: 'Säfte & Sirup' },
-            { name: 'Grenadine', category: 'Säfte & Sirup' },
-            { name: 'Vanillesirup', category: 'Säfte & Sirup' },
-
-            // Boote & Flaschen
-            { name: 'Absolut Vodka 0,5L', category: 'Boote & Flaschen' },
-            { name: 'Absolut Vodka 1L', category: 'Boote & Flaschen' },
-            { name: 'Bombay Sapphire Gin 1L', category: 'Boote & Flaschen' },
-            { name: 'Jack Daniel\'s Whiskey 1L', category: 'Boote & Flaschen' },
-            { name: 'Havana Club Rum 1L', category: 'Boote & Flaschen' },
-            { name: 'Belvedere Vodka 0,7L', category: 'Boote & Flaschen' },
-            { name: 'Belvedere Vodka Magnum 1,75L', category: 'Boote & Flaschen' },
-            { name: 'Belvedere Vodka Doppelmagnum 3L', category: 'Boote & Flaschen' },
-            { name: 'Belvedere Vodka Methusalem 6L', category: 'Boote & Flaschen' },
-
-            // Alkoholische Sachen zum Mischen
-            { name: 'Aperol', category: 'Mix-Alkohol' },
-            { name: 'Sarti', category: 'Mix-Alkohol' },
-            { name: 'Limoncello', category: 'Mix-Alkohol' },
-            { name: 'Lillet Blanc', category: 'Mix-Alkohol' },
-            { name: 'Martini', category: 'Mix-Alkohol' },
-            { name: 'Vodka', category: 'Mix-Alkohol' },
-            { name: 'Havana Club Rum', category: 'Mix-Alkohol' },
-            { name: 'Bacardi', category: 'Mix-Alkohol' },
-            { name: 'Bacardi Razz', category: 'Mix-Alkohol' },
-            { name: 'Cachaça', category: 'Mix-Alkohol' },
-            { name: 'Rum 73%', category: 'Mix-Alkohol' },
-            { name: 'Bombay Sapphire Gin', category: 'Mix-Alkohol' },
-            { name: 'Sierra Tequila Weiß', category: 'Mix-Alkohol' },
-            { name: 'Jack Daniel\'s Whiskey', category: 'Mix-Alkohol' },
-            { name: 'Asbach Uralt', category: 'Mix-Alkohol' },
-            { name: 'Jägermeister', category: 'Mix-Alkohol' },
-            { name: 'Malibu', category: 'Mix-Alkohol' },
-            { name: 'Passoa', category: 'Mix-Alkohol' },
-            { name: 'Peach Tree', category: 'Mix-Alkohol' },
-            { name: 'Apricot Brandy', category: 'Mix-Alkohol' },
-            { name: 'Kirschlikör', category: 'Mix-Alkohol' },
-            { name: 'Vanillelikör', category: 'Mix-Alkohol' },
-            { name: 'Kahlúa', category: 'Mix-Alkohol' },
-            { name: 'Baileys', category: 'Mix-Alkohol' },
-            { name: 'Polar Erdbeerlimes', category: 'Mix-Alkohol' }
+            // Säfte
+            { name: 'Orangensaft', category: 'Säfte' },
+            { name: 'Maracujasaft', category: 'Säfte' },
+            { name: 'Kirschsaft', category: 'Säfte' },
+            { name: 'Apfelsaft', category: 'Säfte' },
+            { name: 'Zitronensaft', category: 'Säfte' },
+            { name: 'Lime Juice', category: 'Säfte' }
         ];
 
         return standardDrinks.map(drink => ({
@@ -1255,14 +1231,12 @@
     }
 
     // =========================================================
-    // VOREINGESTELLTE HOCHPROZENTIGE FLASCHEN FÜR BARKEEPER:
+    // VOREINGESTELLTE FLASCHEN, ALKOHOL & SIRUP FÜR BARKEEPER:
     // =========================================================
     function getDefaultBarkeeperItems() {
         const barkeeperSpirits = [
             // Spirituosen
-            { name: 'Vodka', category: 'Spirituosen' },
-            { name: 'Absolut Vodka', category: 'Spirituosen' },
-            { name: 'Belvedere Vodka', category: 'Spirituosen' },
+            { name: 'Mia Vodka', category: 'Spirituosen' },
             { name: 'Havana Club Rum', category: 'Spirituosen' },
             { name: 'Bacardi', category: 'Spirituosen' },
             { name: 'Bacardi Razz', category: 'Spirituosen' },
@@ -1296,7 +1270,22 @@
             { name: 'Polar Erdbeerlimes', category: 'Schnäpse & Shots' },
             { name: 'Eckes Edelkirsch', category: 'Schnäpse & Shots' },
             { name: 'Ficken', category: 'Schnäpse & Shots' },
-            { name: 'MIA Nightshot', category: 'Schnäpse & Shots' }
+            { name: 'MIA Nightshot', category: 'Schnäpse & Shots' },
+
+            // Boote & Flaschen
+            { name: 'Absolut Vodka 0,5L', category: 'Boote & Flaschen' },
+            { name: 'Absolut Vodka 1L', category: 'Boote & Flaschen' },
+            { name: 'Bombay Sapphire Gin 1L', category: 'Boote & Flaschen' },
+            { name: 'Jack Daniel\'s Whiskey 1L', category: 'Boote & Flaschen' },
+            { name: 'Havana Club Rum 1L', category: 'Boote & Flaschen' },
+            { name: 'Belvedere Vodka 0,7L', category: 'Boote & Flaschen' },
+            { name: 'Belvedere Vodka Magnum 1,75L', category: 'Boote & Flaschen' },
+            { name: 'Belvedere Vodka Doppelmagnum 3L', category: 'Boote & Flaschen' },
+            { name: 'Belvedere Vodka Methusalem 6L', category: 'Boote & Flaschen' },
+
+            // Sirup & Extras
+            { name: 'Vanillesirup', category: 'Sirup & Extras' },
+            { name: 'Grenadine', category: 'Sirup & Extras' }
         ];
 
         return barkeeperSpirits.map(drink => ({
@@ -1325,7 +1314,7 @@
         { id: 'c8', name: 'Munich Mule', alkoholfrei: false, shaken: false, price: 8, color: '#fbc02d', ingredients: ['4cl Bombay Sapphire Gin', 'Limette', 'Schweppes Ginger Beer'] },
         { id: 'c9', name: 'Pornstar Martini', alkoholfrei: false, shaken: true, price: 8, color: '#ffca28', ingredients: ['4cl Vodka', '2cl Passoa', '2cl Vanillesirup', 'Maracujasaft'] },
         { id: 'c10', name: 'Sex On The Beach', alkoholfrei: false, shaken: true, price: 8, color: '#4db6ac', ingredients: ['4cl Vodka', '2cl Peach Tree', '1cl Grenadine', '1cl Zitronensaft', 'Orangen- & Maracujasaft'] },
-        { id: 'c11', name: 'Skinny Bitch', alkoholfrei: false, shaken: false, price: 8, color: '#26c6da', ingredients: ['4cl Vodka', 'Wasser', 'Limette'] },
+        { id: 'c11', name: 'Skinny Bitch', alkoholfrei: false, shaken: false, price: 8, color: '#26c6da', ingredients: ['4cl Vodka', 'Wasser', '2cl Limette oder 2cl Zitrone'], acceptedVariants: { 2: ['2cl Limette oder 2cl Zitrone', '2cl Zitrone oder 2cl Limette', '2cl Limette / 2cl Zitrone', '2cl Zitrone / 2cl Limette', '2cl Limette', '2cl Zitrone', '2cl Limettensaft', '2cl Zitronensaft'] } },
         { id: 'c12', name: 'Solero', alkoholfrei: false, shaken: true, price: 8, color: '#4fc3f7', ingredients: ['4cl Vodka', '2cl Vanillelikör', '1cl Zitronensaft', 'Orangen- & Maracujasaft'] },
         { id: 'c13', name: 'Tequila Sunrise', alkoholfrei: false, shaken: false, price: 8, color: '#66bb6a', ingredients: ['4cl Tequila', 'Orangensaft', 'Grenadine (Glasrand)'] },
         { id: 'c14', name: 'Touch Down', alkoholfrei: false, shaken: true, price: 8, color: '#4db6ac', ingredients: ['4cl Vodka', '2cl Apricot Brandy', '1cl Grenadine', '1cl Zitronensaft', 'Orangen- & Maracujasaft'] },
@@ -1374,7 +1363,7 @@
                 // Assistenten-Daten
                 currentCategory: 'Alle',
                 categories: [...DEFAULT_CATEGORIES],
-                newItemName: '', newItemCat: '0.33L', newBarName: '', newCatName: '',
+                newItemName: '', newItemCat: '0.33L', newBarName: '', renameBarName: '', newCatName: '',
                 activeBarIndex: 0,
                 bars: [{ id: 'b1', name: 'Bar 1', items: [] }, { id: 'b2', name: 'Bar 2', items: [] }],
                 
@@ -1383,7 +1372,7 @@
                 bkCategories: [...DEFAULT_BK_CATEGORIES],
                 newBkItemCat: 'Spirituosen',
                 activeBkBarIndex: 0,
-                bkBars: [{ id: 'bkb1', name: 'Haupttheke', items: [] }, { id: 'bkb2', name: 'Bar 2', items: [] }],
+                bkBars: [{ id: 'bkb1', name: 'Bar 1', items: [] }],
 
                 // Barkeeper Rezepte & Lernmodus
                 cocktails: COCKTAIL_CARDS,
@@ -1608,18 +1597,20 @@
                     .replace(/barcadi/g, 'bacardi')
                     .replace(/kahlua|kalua|kahlúa/g, 'kalua')
                     .replace(/baileys|bailey's/g, 'baileys')
+                    .replace(/miavodka|miawodka/g, 'vodka')
                     .replace(/wodka/g, 'vodka')
-                    .replace(/[-–—.,']/g, ' ')
+                    .replace(/[-–—.,'/]/g, ' ')
                     .replace(/\s+/g, '')
                     .trim();
             },
             checkLearnAnswers() {
                 const expected = this.currentLearnCard.ingredients;
+                const altMap = this.currentLearnCard.acceptedVariants || {};
                 this.answerResults = expected.map((exp, idx) => {
                     const uNorm = this.normalizeIngredient(this.userAnswers[idx]);
-                    const eNorm = this.normalizeIngredient(exp);
                     if (!uNorm) return false;
-                    return uNorm === eNorm;
+                    const accepted = altMap[idx] || [exp];
+                    return accepted.some(val => uNorm === this.normalizeIngredient(val));
                 });
                 this.priceResult = this.isPriceCorrect(this.userPriceAnswer, this.currentLearnCard.price);
                 this.lastRoundAllCorrect = this.answerResults.every(Boolean) && this.priceResult;
@@ -1709,7 +1700,22 @@
                 this.sortMode = false;
                 this.saveData();
             },
-            openBarModal() { this.modals.bar = true; this.deleteBarConfirm = false; },
+            openBarModal() {
+                this.renameBarName = this.activeBarName;
+                this.newBarName = '';
+                this.deleteBarConfirm = false;
+                this.modals.bar = true;
+            },
+            renameCurrentBar() {
+                const trimmed = this.renameBarName.trim();
+                if (!trimmed) return;
+                const target = this.activeBarsList[this.currentBarIndex];
+                if (target) {
+                    target.name = trimmed;
+                    this.modals.bar = false;
+                    this.saveData();
+                }
+            },
             openCatModal() { this.modals.cat = true; },
             addCategory() {
                 if(this.newCatName.trim()) {
@@ -1756,12 +1762,9 @@
             },
             
             addBar() { 
+                if(this.role === 'barkeeper') return;
                 if(this.newBarName.trim()) {
-                    if (this.role === 'barkeeper') {
-                        this.bkBars.push({ id: 'bkb'+Date.now(), name: this.newBarName, items: getDefaultBarkeeperItems() });
-                    } else {
-                        this.bars.push({ id: 'b'+Date.now(), name: this.newBarName, items: getDefaultItems() });
-                    }
+                    this.bars.push({ id: 'b'+Date.now(), name: this.newBarName.trim(), items: getDefaultItems() });
                     this.newBarName=''; 
                     this.modals.bar=false; 
                     this.saveData(); 
@@ -1769,16 +1772,12 @@
             },
             
             handleDeleteBar() {
+                if(this.role === 'barkeeper' || this.activeBarsList.length <= 1) return;
                 if(!this.deleteBarConfirm) {
                     this.deleteBarConfirm=true;
                 } else {
-                    if (this.role === 'barkeeper') {
-                        this.bkBars.splice(this.activeBkBarIndex, 1);
-                        this.activeBkBarIndex = 0;
-                    } else {
-                        this.bars.splice(this.activeBarIndex, 1);
-                        this.activeBarIndex = 0;
-                    }
+                    this.bars.splice(this.activeBarIndex, 1);
+                    this.activeBarIndex = 0;
                     this.modals.bar=false;
                     this.saveData();
                 }
@@ -1806,11 +1805,13 @@
                 }));
             },
             
-            buildBarsFromDefaults(savedBars, fallbackBars, itemsFn) {
+            buildBarsFromDefaults(savedBars, fallbackBars, itemsFn, preserveFallbackNames = false) {
                 if (Array.isArray(savedBars) && savedBars.length > 0) {
                     return savedBars.map(bar => ({ id: bar.id, name: bar.name, items: itemsFn() }));
                 }
-                fallbackBars[0].name = this.t.mainBar;
+                if (!preserveFallbackNames) {
+                    fallbackBars[0].name = this.t.mainBar;
+                }
                 return fallbackBars.map(bar => ({ ...bar, items: itemsFn() }));
             },
 
@@ -1828,16 +1829,17 @@
 
                     if (p.menuVersion === MENU_VERSION) {
                         this.bars = (Array.isArray(p.bars) && p.bars.length > 0) ? p.bars : this.buildBarsFromDefaults(null, this.bars, getDefaultItems);
-                        this.bkBars = (Array.isArray(p.bkBars) && p.bkBars.length > 0) ? p.bkBars : this.buildBarsFromDefaults(null, this.bkBars, getDefaultBarkeeperItems);
+                        this.bkBars = (Array.isArray(p.bkBars) && p.bkBars.length > 0) ? [p.bkBars[0]] : this.buildBarsFromDefaults(null, this.bkBars, getDefaultBarkeeperItems, true);
                         if (p.categories) { this.categories = p.categories; }
                         if (p.bkCategories) { this.bkCategories = p.bkCategories; }
                         if (p.learnStats) { this.learnStats = p.learnStats; }
                     } else {
-                        // Auf aktuelle Mia-Karte migrieren, dabei UI-Einstellungen und Bar-Namen behalten
+                        // Auf aktuelle Mia-Karte migrieren; Barkeeper startet als einzelne "Bar 1"
                         this.categories = [...DEFAULT_CATEGORIES];
                         this.bkCategories = [...DEFAULT_BK_CATEGORIES];
                         this.bars = this.buildBarsFromDefaults(p.bars, this.bars, getDefaultItems);
-                        this.bkBars = this.buildBarsFromDefaults(p.bkBars, this.bkBars, getDefaultBarkeeperItems);
+                        this.bkBars = [{ id: 'bkb1', name: 'Bar 1', items: getDefaultBarkeeperItems() }];
+                        this.activeBkBarIndex = 0;
                         this.learnStats = {};
                         this.saveData();
                     }
@@ -1848,11 +1850,11 @@
                     this.categories = [...DEFAULT_CATEGORIES];
                     this.bkCategories = [...DEFAULT_BK_CATEGORIES];
                     this.bars = this.buildBarsFromDefaults(parsedOld && parsedOld.bars, this.bars, getDefaultItems);
-                    this.bkBars = this.buildBarsFromDefaults(null, this.bkBars, getDefaultBarkeeperItems);
+                    this.bkBars = this.buildBarsFromDefaults(null, this.bkBars, getDefaultBarkeeperItems, true);
                     this.saveData();
                 }
                 this.activeBarIndex = Math.min(this.activeBarIndex || 0, Math.max(0, this.bars.length - 1));
-                this.activeBkBarIndex = Math.min(this.activeBkBarIndex || 0, Math.max(0, this.bkBars.length - 1));
+                this.activeBkBarIndex = 0;
                 this.applyTheme();
                 this.applyLang();
             }
